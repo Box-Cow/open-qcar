@@ -90,6 +90,7 @@ const html = `
   <button class="flat" data-action="lights"><span>Lights</span></button>
   <button class="flat" data-action="disco"><span>Disco</span></button>
   <button class="flat" data-action="layout"><span>Stick</span></button>
+  <button class="flat" data-action="fullscreen" aria-label="Fullscreen (F)" title="Fullscreen (F)"><span>⛶</span></button>
   <button class="flat" data-action="settings" aria-label="Settings"><span>⚙</span></button>
   <button class="flat hide-s" data-action="theme"><span>Theme</span></button>
   <button class="flat hide-s" data-action="debug"><span>Debug</span></button>
@@ -124,7 +125,7 @@ const html = `
   </div>
 </div>
 <div class="bottom"><button class="stop" data-action="stop"><span>STOP</span></button>
-  <span class="keys"><kbd>WASD</kbd> drive · <kbd>⇧</kbd> turbo · <kbd>L</kbd> lights · <kbd>X</kbd> disco · <kbd>U</kbd><kbd>I</kbd><kbd>J</kbd><kbd>O</kbd><kbd>K</kbd><kbd>N</kbd><kbd>P</kbd> tricks · <kbd>−</kbd><kbd>=</kbd> power · <kbd>T</kbd> steer mode · <kbd>Space</kbd> stop · 🎮 RT/LT · stick · A/X/Y/B · LB/RB</span></div>
+  <span class="keys"><kbd>WASD</kbd> drive · <kbd>⇧</kbd> turbo · <kbd>L</kbd> lights · <kbd>X</kbd> disco · <kbd>F</kbd> fullscreen · <kbd>U</kbd><kbd>I</kbd><kbd>J</kbd><kbd>O</kbd><kbd>K</kbd><kbd>N</kbd><kbd>P</kbd> tricks · <kbd>−</kbd><kbd>=</kbd> power · <kbd>T</kbd> steer mode · <kbd>Space</kbd> stop · 🎮 RT/LT · stick · A/X/Y/B · LB/RB</span></div>
 `;
 
 function update(root, s, ref) {

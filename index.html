@@ -125,6 +125,7 @@
   <span id="battery" class="pill">battery –</span>
   <span id="pad" class="pill">no controller</span>
   <button id="openSettings">Settings</button>
+  <button id="fullscreenBtn">Fullscreen (F)</button>
   <label class="pill" style="cursor:pointer"><input type="checkbox" id="debugToggle"> debug mode</label>
   <button class="stop" id="stopAll">STOP (Esc)</button>
 </header>
@@ -329,6 +330,7 @@ const SETTINGS = [
     choice("theme", "Theme", THEMES.map((t) => [t.id, t.label]), "pitlane"),
     choice("layout", "Controls", [["classic", "Wheel + pedals"], ["stick", "One-finger stick"]], "classic"),
     bool("pedalDown", "Pedals: slide down for more", false, "Off: press a pedal and slide up for more power."),
+    bool("fsLandscape", "Landscape in fullscreen", true, "Locks the screen sideways while fullscreen, on phones that allow it."),
     action("Open debug view", () => { closeSettings(); setDebug(true); }),
   ] },
 ];
@@ -792,6 +794,7 @@ window.addEventListener("keydown", (e) => {
   else if (e.key === "Shift") turboKey = true;
   else if (e.code === "KeyL" && !e.repeat) toggleLights();
   else if (e.code === "KeyX" && !e.repeat) toggleDisco();
+  else if (e.code === "KeyF" && !e.repeat) toggleFullscreen();
   else if (KEY_TRICKS[e.code] && !e.repeat) trick(KEY_TRICKS[e.code]);
   else if (e.code === "Minus") nudgeDynamic(-S.dynStep);
   else if (e.code === "Equal") nudgeDynamic(S.dynStep);
@@ -807,6 +810,20 @@ window.addEventListener("keydown", (e) => { if (e.code === "Escape" && e.target.
 
 $("speed").oninput = () => ($("speedVal").textContent = $("speed").value);
 $("steerDuty").oninput = () => ($("steerDutyVal").textContent = `${$("steerDuty").value}%`);
+
+// ---------- fullscreen ----------
+async function toggleFullscreen() {
+  if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+  if (!document.fullscreenEnabled) return toast("This browser can't go fullscreen. On iPhone, add the page to your home screen instead.");
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    if (S.fsLandscape && matchMedia("(pointer:coarse)").matches) await screen.orientation?.lock?.("landscape").catch(() => {});
+  } catch (e) {
+    log(`fullscreen refused: ${e.message}`);
+  }
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); });
+$("fullscreenBtn").onclick = toggleFullscreen;
 
 // ---------- tilt steering ----------
 let gyroWheel = 0, gyroAngle = null, gyroZero = 0, gyroSeen = false, gyroNeedsZero = false, gyroListening = false;
@@ -996,6 +1013,7 @@ const ACTIONS = {
   reconnect: () => reconnect(),
   disconnect: () => disconnect(),
   settings: () => openSettings(),
+  fullscreen: () => toggleFullscreen(),
   debug: () => setDebug(true),
   theme: () => setSetting("theme", THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length].id),
   layout: () => setSetting("layout", S.layout === "stick" ? "classic" : "stick"),
@@ -1134,6 +1152,7 @@ function render() {
   root.querySelectorAll("[data-trick]").forEach((b) => b.classList.toggle("on", b.dataset.trick === s.trick));
   root.querySelectorAll('[data-action="lights"]').forEach((b) => b.classList.toggle("on", s.lights));
   root.querySelectorAll('[data-action="pedalDir"]').forEach((b) => b.classList.toggle("on", S.pedalDown));
+  root.querySelectorAll('[data-action="fullscreen"]').forEach((b) => b.classList.toggle("on", !!document.fullscreenElement));
   root.querySelectorAll('[data-action="disco"]').forEach((b) => b.classList.toggle("on", disco));
   root.querySelectorAll('[data-action="layout"]').forEach((b) => b.classList.toggle("on", s.layout === "stick"));
   root.querySelectorAll("[data-stick] .stick-knob").forEach((k) => { k.style.left = `${50 + s.stick.x * 34}%`; k.style.top = `${50 - s.stick.y * 34}%`; });

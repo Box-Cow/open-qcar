@@ -52,6 +52,7 @@ Firefox and Safari don't support Web Bluetooth.
 | Power | `-` `=` adjust Dynamic | LB / RB | Chill / Normal / Turbo / Dynamic |
 | Lights | `L` | A | Lights |
 | Disco | `X` | Start | Disco |
+| Fullscreen | `F` | | ⛶ / FULL (phones also lock to landscape; turn off in Settings) |
 | Tricks | `U` `I` U-turns, `J` J-turn, `O` donut, `K` figure 8, `N` slalom, `P` launch | X U-turn, Y J-turn, Back figure 8, L3 donut, R3 launch | trick buttons |
 | **Stop** | `Space` / `Esc` | B | STOP |
 
