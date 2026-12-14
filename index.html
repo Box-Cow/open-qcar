@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>open-qcar · drive your QCAR car from the browser</title>
+<meta name="description" content="Unofficial browser remote for QCAR Bluetooth battery packs (BB Racers / Shell Motorsport collection cars). Web Bluetooth, no install.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2308090a%22/%3E%3Ctext x=%2250%22 y=%2270%22 font-family=%22Arial Black,sans-serif%22 font-size=%2260%22 font-style=%22italic%22 text-anchor=%22middle%22 fill=%22%23ffd500%22%3EQ%3C/text%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; --bg:#111418; --panel:#1b2027; --line:#2c333d; --fg:#e6e9ee; --dim:#8b95a3; --acc:#f5c518; --red:#e5484d; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; gap:12px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  .pill { padding:3px 10px; border-radius:99px; background:var(--panel); border:1px solid var(--line); color:var(--dim); }
+  .pill.on { color:var(--green); border-color:var(--green); }
+  main { display:grid; grid-template-columns: minmax(320px, 420px) 1fr; gap:16px; padding:16px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 10px; }
+  button { font:inherit; color:var(--fg); background:#262d36; border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; touch-action:none; user-select:none; }
+  button:hover { border-color:var(--dim); }
+  button.active { background:var(--acc); color:#111; border-color:var(--acc); }
+  button.stop { background:var(--red); border-color:var(--red); font-weight:700; }
+  .pad { display:grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 56px); gap:6px; justify-content:center; margin:8px 0 14px; }
+  .pad button { font-size:20px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .row label { color:var(--dim); min-width:110px; }
+  input[type=range] { flex:1; min-width:140px; accent-color:var(--acc); }
+  input[type=number], input[type=text] { font:inherit; background:#0d1014; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; width:80px; }
+  input[type=text] { width:100%; font-family:ui-monospace, monospace; }
+  .big { font-size:42px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--acc); min-width:90px; text-align:center; }
+  .mono { font-family: ui-monospace, monospace; font-size:12px; }
+  .frame { background:#0d1014; border:1px solid var(--line); border-radius:6px; padding:8px; margin:4px 0; white-space:pre; overflow-x:auto; }
+  #log { height:220px; overflow-y:auto; background:#0d1014; border:1px solid var(--line); border-radius:6px; padding:8px; white-space:pre-wrap; }
+  .hint { color:var(--dim); font-size:12px; }
+  .debug-only { display:none; }
+  body.debug .debug-only { display:block; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:10px 0; padding:8px 12px; }
+  legend { color:var(--dim); padding:0 6px; }
+  .warn { color:var(--acc); }
+
+  /* ---------- play view (theme-agnostic) ---------- */
+  body:not(.debug) > header, body:not(.debug) > main { display:none; }
+  body.debug #play { display:none; }
+  body:not(.debug) { overflow:hidden; }
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(8,10,13,.72); backdrop-filter:blur(8px); z-index:5; }
+  body.connected .overlay, body.debug .overlay, .overlay.dismissed { display:none; }
+  .overlay .card { text-align:center; padding:34px 38px; border-radius:18px; background:var(--panel); border:1px solid var(--line); max-width:380px; }
+  .overlay .card h2 { margin:0 0 6px; font-size:22px; } .overlay .card p { color:var(--dim); margin:0 0 20px; }
+  .overlay .go { background:var(--acc); color:#111; border:0; font-weight:800; padding:14px 30px; border-radius:99px; font-size:16px; }
+  .overlay .later { display:block; margin:14px auto 0; background:none; border:0; color:var(--dim); text-decoration:underline; }
+</style>
+<style id="themeCss"></style>
+</head>
+<body>
+<div id="play"></div>
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>Connect your car</h2>
+    <p>Switch the battery pack on and close the official app (the car takes one connection), then pick <b>QCAR-…</b> from the list.</p>
+    <button class="go" id="overlayConnect">Connect car</button>
+    <button class="later" id="overlayLater">look around first</button>
+  </div>
+</div>
+
+<header>
+  <h1>open-qcar <span class="hint">debug</span></h1>
+  <button id="connect">Connect car</button>
+  <span id="status" class="pill">disconnected</span>
+  <span id="battery" class="pill">battery –</span>
+  <span id="pad" class="pill">no controller</span>
+  <label class="pill" style="cursor:pointer"><input type="checkbox" id="debugToggle"> debug mode</label>
+  <button class="stop" id="stopAll">STOP (Esc)</button>
+</header>
+
+<main>
+  <div>
+    <section>
+      <h2>Drive</h2>
+      <div class="pad">
+        <span></span><button data-dir="fwd">▲</button><span></span>
+        <button data-dir="left">◀</button><button id="lightsBtn" title="Lights (L)">💡</button><button data-dir="right">▶</button>
+        <span></span><button data-dir="back">▼</button><span></span>
+      </div>
+      <div class="row"><label>Speed</label><input type="range" id="speed" min="0" max="100" value="80"><span class="big" id="speedVal" style="font-size:22px;min-width:44px">80</span></div>
+      <div class="row"><label>Steering</label>
+        <select id="steerMode"><option value="full">full lock</option><option value="pulse">pulse (partial)</option><option value="ramp">incremental (ramp)</option><option value="slider">slider (analog)</option></select>
+        <input type="range" id="steerDuty" min="50" max="100" value="50" title="pulse duty %"><span id="steerDutyVal">50%</span>
+      </div>
+      <p class="hint">Keys: arrows / WASD drive · Shift = speed 100 · L lights · Space or Esc stop. U / I U-turn, J J-turn.<br>
+      Gamepad: RT throttle, LT reverse (analog), left stick steer (analog = pulsed), D-pad digital, A lights, B stop.</p>
+    </section>
+
+    <section style="margin-top:16px">
+      <h2>Tricks</h2>
+      <div class="row">
+        <button id="uLeft">↶ U-turn left (U)</button><button id="uRight">U-turn right ↷ (I)</button><button id="jTurn">J-turn (J)</button>
+      </div>
+      <fieldset>
+        <legend>U-turn</legend>
+        <div class="row">speed <input type="number" id="uSpeed" value="80"> forward+lock <input type="number" id="uMs" value="900"> ms</div>
+      </fieldset>
+      <fieldset>
+        <legend>J-turn (reverse, flick, drive away)</legend>
+        <div class="row">speed <input type="number" id="jSpeed" value="100"> reverse <input type="number" id="jBackMs" value="800"> ms</div>
+        <div class="row">reverse+lock <input type="number" id="jFlickMs" value="300"> ms  coast <input type="number" id="jCoastMs" value="80"> ms</div>
+        <div class="row">forward+lock <input type="number" id="jSwingMs" value="350"> ms  forward <input type="number" id="jOutMs" value="600"> ms
+          <select id="jDir"><option value="left">flick left</option><option value="right">flick right</option></select></div>
+      </fieldset>
+      <p class="hint">Pad: X = U-turn left, Y = J-turn. Timings depend on surface and battery: tune, then tell Claude the values.</p>
+    </section>
+
+    <section style="margin-top:16px">
+      <h2>Gamepad mapping</h2>
+      <div class="row"><label>Throttle floor</label><input type="number" id="padMin" min="0" max="100" value="10"><span class="hint">speed at the lightest trigger press</span></div>
+      <div class="row"><label>Steer ramp</label><input type="number" id="rampMs" min="0" max="3000" value="700"><span class="hint">ms from steer floor to full lock (Incremental)</span></div>
+      <div class="row"><label>Throttle max</label><input type="number" id="padMax" min="0" max="255" value="100"></div>
+      <div class="row"><label>Steer floor</label><input type="number" id="steerMin" min="0" max="100" value="50"><span class="hint">% duty at the first stick movement</span></div>
+      <div class="row"><label>Deadzone</label><input type="number" id="padDead" min="0" max="0.9" step="0.05" value="0.15"></div>
+      <div class="mono" id="padRaw">–</div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Live frame</h2>
+      <div class="mono">plain  <div class="frame" id="framePlain">–</div></div>
+      <div class="mono">cipher <div class="frame" id="frameCipher">–</div></div>
+      <div class="row hint"><span id="source">source: –</span> · <span id="rate">– frames/s</span></div>
+    </section>
+
+    <section class="debug-only" style="margin-top:16px">
+      <h2>Debug</h2>
+      <div class="row"><label>Frame interval</label><input type="number" id="interval" min="10" max="500" value="50"> ms</div>
+
+      <fieldset>
+        <legend>Manual frame (overrides drive while on)</legend>
+        <div class="row">
+          <label><input type="checkbox" id="mOn"> send manual</label>
+          <label><input type="checkbox" id="mFwd"> fwd</label>
+          <label><input type="checkbox" id="mBack"> back</label>
+          <label><input type="checkbox" id="mLeft"> left</label>
+          <label><input type="checkbox" id="mRight"> right</label>
+          <label><input type="checkbox" id="mLights"> lights</label>
+        </div>
+        <div class="row"><label>Speed byte</label><input type="number" id="mSpeed" min="0" max="255" value="10">
+          <button data-nudge="-1">−1</button><button data-nudge="1">+1</button><button data-nudge="-5">−5</button><button data-nudge="5">+5</button>
+          <span class="hint" id="mSpeedWarn"></span></div>
+        <div class="row"><label><input type="checkbox" id="mPulse"> pulse steer</label>
+          duty <input type="number" id="mDuty" min="1" max="100" value="50">%  period <input type="number" id="mPeriod" min="20" max="2000" value="200"> ms</div>
+        <div class="row"><label>Run for</label><input type="number" id="mRunMs" min="50" max="10000" value="1000"> ms <button id="mRun">Run once</button><span class="hint">then stop</span></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Speed sweep (lift the wheels)</legend>
+        <div class="row">from <input type="number" id="sFrom" value="1"> to <input type="number" id="sTo" value="20"> step <input type="number" id="sStep" value="1"> hold <input type="number" id="sHold" value="1500"> ms
+          <select id="sDir"><option value="fwd">forward</option><option value="back">reverse</option></select></div>
+        <div class="row"><button id="sStart">Start sweep</button><button id="sMark">Mark "wheels moving"</button><span class="big" id="sVal">–</span></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Steering pulse test</legend>
+        <div class="row">direction <select id="tDir"><option value="left">left</option><option value="right">right</option></select>
+          duty <input type="number" id="tDuty" value="50">% period <input type="number" id="tPeriod" value="200"> ms for <input type="number" id="tMs" value="3000"> ms
+          <label><input type="checkbox" id="tFwd"> with fwd at manual speed</label> <button id="tRun">Run</button></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Raw plaintext (16 bytes hex, encrypted before sending)</legend>
+        <div class="row"><input type="text" id="rawHex" value="00 43 54 4c 00 00 00 00 01 50 00 00 00 00 00 00"></div>
+        <div class="row"><label><input type="checkbox" id="rawOn"> send raw continuously</label><span class="hint warn">no safety checks — wheels up</span></div>
+      </fieldset>
+    </section>
+
+    <section style="margin-top:16px">
+      <h2>Log</h2>
+      <div id="log" class="mono"></div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { ecbEncrypt, ecbDecrypt, ctlPlain, hex, unhex } from "./bbcrypto.js";
+import pitlane from "./themes/pitlane.js";
+import cockpit from "./themes/cockpit.js";
+
+const SVC = "0000fff0-0000-1000-8000-00805f9b34fb";
+const CTL = "d44bc439-abfd-45a2-b575-925416129600";
+const BAT = "d44bc439-abfd-45a2-b575-925416129601";
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value);
+
+let device, ctlChar, running = false;
+let lightsOn = false;
+const held = { fwd: false, back: false, left: false, right: false }; // on-screen + keyboard
+let turboKey = false;
+let pedal = 0; // -1..1 from the on-screen pedal
+let wheel = 0; // -1..1 from the on-screen steering slider
+let override = null; // { until, frame: () => state } for timed runs, sweeps and pulse tests
+let lastPadA = false, lastPadB = false, lastPadX = false, lastPadY = false, lastPadLB = false, lastPadRB = false;
+let steerSince = null, steerDir = null;
+let steerIntent = 0; // -1..1, what the driver is asking for (the frame itself is pulsed on/off)
+let frames = 0;
+
+const log = (msg) => {
+  const el = $("log");
+  el.textContent += `${new Date().toLocaleTimeString()}  ${msg}\n`;
+  el.scrollTop = el.scrollHeight;
+};
+const pulse = (duty, period) => duty >= 1 || (performance.now() % period) < duty * period;
+
+// ---------- connection ----------
+$("connect").onclick = async () => {
+  if (!navigator.bluetooth) return log("Web Bluetooth not available: use Chrome or Edge on localhost/https.");
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "QCAR" }],
+      optionalServices: [SVC, "0000fd00-0000-1000-8000-00805f9b34fb"],
+    });
+    device.addEventListener("gattserverdisconnected", onDisconnect);
+    log(`connecting to ${device.name} ...`);
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    ctlChar = await svc.getCharacteristic(CTL);
+    const bat = await svc.getCharacteristic(BAT);
+    bat.addEventListener("characteristicvaluechanged", onBattery);
+    await bat.startNotifications();
+    $("status").textContent = `connected: ${device.name}`;
+    $("status").classList.add("on");
+    setConnectedUi(device.name);
+    log(`connected to ${device.name}; battery report arrives about once a minute`);
+    running = true;
+    sendLoop();
+  } catch (e) {
+    log(`connect failed: ${e.message}`);
+  }
+};
+
+function onDisconnect() {
+  running = false;
+  ctlChar = null;
+  $("status").textContent = "disconnected";
+  $("status").classList.remove("on");
+  setConnectedUi(null);
+  log("car disconnected");
+}
+
+async function onBattery(ev) {
+  const raw = new Uint8Array(ev.target.value.buffer);
+  const p = await ecbDecrypt(raw);
+  const tag = String.fromCharCode(p[1], p[2], p[3]);
+  if (tag === "VBT") { $("battery").textContent = `battery ${p[4]}%`; setBatteryUi(p[4]); }
+  log(`notify ${hex(raw)}\n          -> ${hex(p)}  (${tag}${tag === "VBT" ? " " + p[4] + "%" : ""})`);
+}
+
+// ---------- state -> frame ----------
+function gamepadState() {
+  const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
+  if (!gp) { $("pad").textContent = "no controller"; $("pad").classList.remove("on"); setPadUi(false); return null; }
+  $("pad").textContent = gp.id.slice(0, 32);
+  $("pad").classList.add("on");
+  setPadUi(true);
+  const dead = num("padDead");
+  const b = (i) => gp.buttons[i] ?? { pressed: false, value: 0 };
+  const rt = b(7).value, lt = b(6).value, x = gp.axes[0] ?? 0;
+  if (b(0).pressed && !lastPadA) { lightsOn = !lightsOn; log(`lights ${lightsOn ? "on" : "off"} (pad)`); }
+  if (b(1).pressed && !lastPadB) stopAll("pad B");
+  if (b(2).pressed && !lastPadX) uTurn("left");
+  if (b(3).pressed && !lastPadY) jTurn();
+  if (b(4).pressed && !lastPadLB) nudgeDynamic(-5);
+  if (b(5).pressed && !lastPadRB) nudgeDynamic(5);
+  lastPadA = b(0).pressed; lastPadB = b(1).pressed; lastPadX = b(2).pressed; lastPadY = b(3).pressed; lastPadLB = b(4).pressed; lastPadRB = b(5).pressed;
+
+  const throttle = rt - lt;
+  const st = { fwd: b(12).pressed, back: b(13).pressed, left: b(14).pressed, right: b(15).pressed, speed: null };
+  if (Math.abs(throttle) > 0.05) {
+    st.fwd = throttle > 0; st.back = throttle < 0;
+    st.speed = Math.round(num("padMin") + Math.abs(throttle) * (Math.min(num("padMax"), num("speed")) - num("padMin")));
+  }
+  if (Math.abs(x) > dead) {
+    const floor = num("steerMin") / 100;
+    const duty = floor + (1 - floor) * (Math.abs(x) - dead) / (1 - dead);
+    const on = duty > 0.95 || pulse(duty, num("mPeriod"));
+    if (x < 0) st.left = on; else st.right = on;
+    st.steer = Math.sign(x) * duty;
+  }
+  $("padRaw").textContent = `RT ${rt.toFixed(2)}  LT ${lt.toFixed(2)}  LX ${x.toFixed(2)}  -> ${st.fwd ? "fwd" : st.back ? "back" : "–"} ${st.speed ?? ""} ${st.left ? "L" : st.right ? "R" : ""}`;
+  return st;
+}
+
+function driveState() {
+  const gp = gamepadState();
+  let speed = turboKey ? 100 : num("speed");
+  const st = { ...held };
+  if (Math.abs(pedal) > 0.03) {
+    st.fwd = pedal > 0; st.back = pedal < 0;
+    speed = Math.round(num("padMin") + Math.abs(pedal) * (num("speed") - num("padMin")));
+  }
+  if (gp) {
+    st.fwd ||= gp.fwd; st.back ||= gp.back;
+    if (gp.speed !== null) speed = gp.speed;
+    if (gp.left || gp.right) { st.left = gp.left; st.right = gp.right; } // analog/pulsed steering wins
+  }
+  steerIntent = gp?.steer ?? 0;
+  const heldDir = held.left && !held.right ? "left" : held.right && !held.left ? "right" : null;
+  const sign = heldDir === "left" ? -1 : 1;
+  if (heldDir) steerIntent = sign;
+  if (heldDir !== steerDir) { steerDir = heldDir; steerSince = heldDir ? performance.now() : null; }
+  const mode = $("steerMode").value;
+  if (heldDir && mode === "pulse") {
+    const on = pulse(num("steerDuty") / 100, num("mPeriod"));
+    st.left = held.left && on; st.right = held.right && on;
+    steerIntent = sign * num("steerDuty") / 100;
+  } else if (!heldDir && Math.abs(wheel) > 0.06) {
+    const floor = num("steerMin") / 100;
+    const duty = floor + (1 - floor) * (Math.abs(wheel) - 0.06) / 0.94;
+    const on = duty > 0.95 || pulse(duty, num("mPeriod"));
+    st.left = wheel < 0 && on; st.right = wheel > 0 && on;
+    steerIntent = Math.sign(wheel) * duty;
+  } else if (heldDir && mode === "ramp") {
+    const floor = num("steerMin") / 100;
+    const k = num("rampMs") > 0 ? Math.min(1, (performance.now() - steerSince) / num("rampMs")) : 1;
+    const duty = floor + (1 - floor) * k;
+    const on = duty > 0.95 || pulse(duty, num("mPeriod"));
+    st.left = held.left && on; st.right = held.right && on;
+    steerIntent = sign * duty;
+  }
+  return { ...st, speed, lightsOn };
+}
+
+function manualState() {
+  let left = $("mLeft").checked, right = $("mRight").checked;
+  if ($("mPulse").checked) {
+    const on = pulse(num("mDuty") / 100, num("mPeriod"));
+    left &&= on; right &&= on;
+  }
+  return { fwd: $("mFwd").checked, back: $("mBack").checked, left, right, lightsOn: $("mLights").checked, speed: num("mSpeed") };
+}
+
+function currentFrame() {
+  if (document.hidden) return { plain: ctlPlain({ lightsOn }), source: "tab hidden: stop" };
+  if (override) {
+    if (performance.now() < override.until) return { plain: ctlPlain(override.state()), source: override.name };
+    log(`${override.name} finished`);
+    override = null;
+    $("sVal").textContent = "–";
+  }
+  if (document.body.classList.contains("debug")) {
+    if ($("rawOn").checked) {
+      try {
+        const p = unhex($("rawHex").value);
+        if (p.length === 16) return { plain: p, source: "raw" };
+      } catch {}
+      return { plain: ctlPlain({ lightsOn }), source: "raw (invalid hex: stop)" };
+    }
+    if ($("mOn").checked) return { plain: ctlPlain(manualState()), source: "manual" };
+  }
+  return { plain: ctlPlain(driveState()), source: "drive" };
+}
+
+// ---------- send loop ----------
+async function sendLoop() {
+  while (running && ctlChar) {
+    const t0 = performance.now();
+    const { plain, source } = currentFrame();
+    const cipher = await ecbEncrypt(plain);
+    try {
+      await ctlChar.writeValueWithoutResponse(cipher);
+      frames++;
+    } catch (e) {
+      log(`write failed: ${e.message}`);
+    }
+    $("framePlain").textContent = `${hex(plain)}   ${plain[4] ? "FWD " : ""}${plain[5] ? "BACK " : ""}${plain[6] ? "LEFT " : ""}${plain[7] ? "RIGHT " : ""}lights:${plain[8] ? "off" : "on"} speed:${plain[9]}`;
+    $("frameCipher").textContent = hex(cipher);
+    lastFrame = { plain, source };
+    $("source").textContent = `source: ${source}`;
+    await new Promise((r) => setTimeout(r, Math.max(0, num("interval") - (performance.now() - t0))));
+  }
+}
+setInterval(() => { $("rate").textContent = `${frames} frames/s`; frames = 0; }, 1000);
+// keep gamepad readout alive while disconnected too
+
+// ---------- stop / safety ----------
+function stopAll(why = "stop") {
+  Object.keys(held).forEach((k) => (held[k] = false));
+  turboKey = false;
+  override = null;
+  releasePedal();
+  releaseWheel();
+  ["mOn", "rawOn", "mFwd", "mBack", "mLeft", "mRight"].forEach((id) => ($(id).checked = false));
+  $("sVal").textContent = "–";
+  document.querySelectorAll("[data-dir]").forEach((b) => b.classList.remove("active"));
+  log(`STOP (${why})`);
+}
+$("stopAll").onclick = () => stopAll("button");
+window.addEventListener("blur", () => { Object.keys(held).forEach((k) => (held[k] = false)); turboKey = false; });
+
+// ---------- drive inputs ----------
+function bindHold(btn) {
+  const set = (v) => { held[btn.dataset.dir] = v; btn.classList.toggle("active", v); };
+  btn.addEventListener("pointerdown", (e) => { btn.setPointerCapture(e.pointerId); set(true); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => btn.addEventListener(ev, () => set(false)));
+}
+document.querySelectorAll("main [data-dir]").forEach(bindHold);
+const toggleLights = () => { lightsOn = !lightsOn; $("lightsBtn").classList.toggle("active", lightsOn); };
+$("lightsBtn").onclick = toggleLights;
+
+const KEYMAP = { ArrowUp: "fwd", KeyW: "fwd", ArrowDown: "back", KeyS: "back", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+window.addEventListener("keydown", (e) => {
+  if (e.target.matches("input[type=text], input[type=number]")) return;
+  if (KEYMAP[e.code]) { held[KEYMAP[e.code]] = true; e.preventDefault(); }
+  else if (e.key === "Shift") turboKey = true;
+  else if (e.code === "KeyL" && !e.repeat) toggleLights();
+  else if (e.code === "KeyU" && !e.repeat) uTurn("left");
+  else if (e.code === "KeyI" && !e.repeat) uTurn("right");
+  else if (e.code === "KeyJ" && !e.repeat) jTurn();
+  else if (e.code === "Minus") nudgeDynamic(-5);
+  else if (e.code === "Equal") nudgeDynamic(5);
+  else if (e.code === "KeyT" && !e.repeat) setSteerMode({ full: "ramp", ramp: "slider", slider: "full" }[$("steerMode").value] ?? "full");
+  else if (e.code === "Space" || e.code === "Escape") { stopAll(e.code); e.preventDefault(); }
+});
+window.addEventListener("keyup", (e) => {
+  if (KEYMAP[e.code]) held[KEYMAP[e.code]] = false;
+  else if (e.key === "Shift") turboKey = false;
+});
+// Esc must work even from inside an input
+window.addEventListener("keydown", (e) => { if (e.code === "Escape" && e.target.matches("input")) stopAll("Esc"); }, true);
+
+$("speed").oninput = () => ($("speedVal").textContent = $("speed").value);
+$("steerDuty").oninput = () => ($("steerDutyVal").textContent = `${$("steerDuty").value}%`);
+
+// ---------- tricks: timed sequences of frames ----------
+function runSequence(name, steps) {
+  const t0 = performance.now();
+  const total = steps.reduce((a, st) => a + st.ms, 0);
+  override = {
+    name,
+    until: t0 + total,
+    state: () => {
+      let t = performance.now() - t0;
+      for (const st of steps) { if (t < st.ms) return { ...st.state, lightsOn }; t -= st.ms; }
+      return { lightsOn };
+    },
+  };
+  log(`${name}: ${steps.map((st) => `${Object.keys(st.state).filter((k) => st.state[k] === true).join("+") || "coast"} ${st.ms}ms`).join(" → ")}`);
+}
+function uTurn(dir) {
+  runSequence(`U-turn ${dir}`, [{ ms: num("uMs"), state: { fwd: true, [dir]: true, speed: num("uSpeed") } }]);
+}
+function jTurn() {
+  const dir = $("jDir").value, sp = num("jSpeed");
+  runSequence(`J-turn ${dir}`, [
+    { ms: num("jBackMs"), state: { back: true, speed: sp } },
+    { ms: num("jFlickMs"), state: { back: true, [dir]: true, speed: sp } },
+    { ms: num("jCoastMs"), state: { [dir]: true, speed: sp } },
+    { ms: num("jSwingMs"), state: { fwd: true, [dir === "left" ? "right" : "left"]: true, speed: sp } },
+    { ms: num("jOutMs"), state: { fwd: true, speed: sp } },
+  ]);
+}
+$("uLeft").onclick = () => uTurn("left");
+$("uRight").onclick = () => uTurn("right");
+$("jTurn").onclick = () => jTurn();
+
+// ---------- debug tools ----------
+document.querySelectorAll("[data-nudge]").forEach((b) => (b.onclick = () => {
+  $("mSpeed").value = Math.max(0, Math.min(255, num("mSpeed") + Number(b.dataset.nudge)));
+  $("mSpeed").dispatchEvent(new Event("input"));
+}));
+$("mSpeed").oninput = () => ($("mSpeedWarn").textContent = num("mSpeed") > 100 ? "above 100: untested" : "");
+
+$("mRun").onclick = () => {
+  override = { name: `manual run ${num("mRunMs")} ms`, until: performance.now() + num("mRunMs"), state: manualState };
+  log(`${override.name}: ${hex(ctlPlain(manualState()))}`);
+};
+
+$("sStart").onclick = () => {
+  const from = num("sFrom"), to = num("sTo"), step = Math.max(1, num("sStep")), hold = num("sHold"), dir = $("sDir").value;
+  const values = [];
+  for (let v = from; step > 0 && v <= to; v += step) values.push(v);
+  const t0 = performance.now();
+  let lastShown = null;
+  override = {
+    name: `sweep ${from}-${to}`,
+    until: t0 + values.length * hold,
+    state: () => {
+      const v = values[Math.min(values.length - 1, Math.floor((performance.now() - t0) / hold))];
+      if (v !== lastShown) { $("sVal").textContent = v; lastShown = v; }
+      return { fwd: dir === "fwd", back: dir === "back", speed: v, lightsOn };
+    },
+  };
+  log(`sweep ${dir} ${values.join(",")} @ ${hold} ms each`);
+};
+$("sMark").onclick = () => log(`MARK: wheels moving at speed ${$("sVal").textContent}`);
+
+$("tRun").onclick = () => {
+  const dir = $("tDir").value, duty = num("tDuty") / 100, period = num("tPeriod"), withFwd = $("tFwd").checked;
+  override = {
+    name: `steer pulse ${dir} ${num("tDuty")}%/${period}ms`,
+    until: performance.now() + num("tMs"),
+    state: () => ({ fwd: withFwd, speed: num("mSpeed"), [dir]: pulse(duty, period), lightsOn }),
+  };
+  log(override.name + (withFwd ? ` + fwd @ ${num("mSpeed")}` : ""));
+};
+
+
+// ---------- play view: theme-agnostic bindings ----------
+const THEMES = [pitlane, cockpit];
+const TRICK_NAMES = { uLeft: "U-turn left", uRight: "U-turn right", jTurn: "J-turn" };
+const ui = { name: null, battery: null, pad: false };
+let lastFrame = { plain: ctlPlain({}), source: "drive" };
+let theme = null, themeRefs = {};
+let powerMode = "80", dynValue = 50;
+let pedalDown = localStorage.getItem("bbPedalDown") === "1"; // false: slide up for more power
+const clamp1 = (v) => Math.max(-1, Math.min(1, v));
+
+function setConnectedUi(name) { ui.name = name; document.body.classList.toggle("connected", !!name); }
+function setBatteryUi(pct) { ui.battery = pct; }
+function setPadUi(on) { ui.pad = on; }
+function releasePedal() { pedal = 0; }
+function releaseWheel() { wheel = 0; }
+const startConnect = () => $("connect").click();
+
+// power: Chill/Normal/Turbo are fixed caps; Dynamic maps 0..100 onto speed 10..100
+const dynSpeed = (n) => Math.round(10 + 0.9 * n);
+function setPower(mode) {
+  powerMode = String(mode);
+  const cap = powerMode === "dynamic" ? dynSpeed(dynValue) : Number(powerMode);
+  $("speed").value = cap;
+  $("speedVal").textContent = cap;
+  localStorage.setItem("bbPower", powerMode);
+  localStorage.setItem("bbDyn", dynValue);
+}
+function nudgeDynamic(d) { dynValue = Math.max(0, Math.min(100, dynValue + d)); setPower("dynamic"); }
+const POWER_ORDER = ["40", "80", "100", "dynamic"];
+
+function setSteerMode(mode) {
+  $("steerMode").value = mode;
+  localStorage.setItem("bbSteer", mode);
+  if (mode !== "slider") releaseWheel();
+}
+$("steerMode").addEventListener("change", () => setSteerMode($("steerMode").value));
+
+const setDebug = (on) => { $("debugToggle").checked = on; document.body.classList.toggle("debug", on); localStorage.setItem("bbDebug", on ? "1" : ""); };
+$("debugToggle").onchange = () => setDebug($("debugToggle").checked);
+
+const ACTIONS = {
+  stop: () => stopAll("button"),
+  lights: () => toggleLights(),
+  connect: startConnect,
+  debug: () => setDebug(true),
+  theme: () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length].id),
+  pedalDir: () => { pedalDown = !pedalDown; localStorage.setItem("bbPedalDown", pedalDown ? "1" : ""); },
+  powerNext: () => setPower(POWER_ORDER[(POWER_ORDER.indexOf(powerMode) + 1) % POWER_ORDER.length]),
+};
+
+// drag helper: value -1..1 along an axis, centred on the element; springs back on release
+function bindDrag(el, axis, set) {
+  const move = (e) => {
+    const r = el.getBoundingClientRect();
+    const f = axis === "x" ? ((e.clientX - r.left) / r.width) * 2 - 1 : 1 - ((e.clientY - r.top) / r.height) * 2;
+    set(clamp1(f * 1.12));
+  };
+  el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); el.classList.add("dragging"); move(e); });
+  el.addEventListener("pointermove", (e) => { if (el.classList.contains("dragging")) move(e); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, () => { el.classList.remove("dragging"); set(0); }));
+}
+
+function applyTheme(id) {
+  theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
+  $("themeCss").textContent = theme.css;
+  const root = $("play");
+  root.className = `t-${theme.id}`;
+  root.innerHTML = theme.html;
+  themeRefs = Object.fromEntries([...root.querySelectorAll("[data-ref]")].map((el) => [el.dataset.ref, el]));
+  root.querySelectorAll("[data-dir]").forEach(bindHold);
+  root.querySelectorAll("[data-pedal]").forEach((el) => bindDrag(el, "y", (v) => (pedal = v)));
+  root.querySelectorAll("[data-wheel]").forEach((el) => bindDrag(el, "x", (v) => (wheel = v)));
+  // analog pedals: press anywhere, slide up for more (bottom = throttle floor, top = power cap); PEDAL toggle flips it
+  root.querySelectorAll("[data-throttle]").forEach((el) => {
+    const sign = el.dataset.throttle === "back" ? -1 : 1;
+    const move = (e) => {
+      const r = el.getBoundingClientRect();
+      const down = (e.clientY - r.top) / r.height; // 0 at top, 1 at bottom
+      pedal = sign * Math.max(0.02, Math.min(1, (pedalDown ? down : 1 - down) * 1.1));
+    };
+    el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); el.classList.add("dragging"); move(e); });
+    el.addEventListener("pointermove", (e) => { if (el.classList.contains("dragging")) move(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, () => { el.classList.remove("dragging"); pedal = 0; }));
+  });
+  root.querySelectorAll("[data-power]").forEach((b) => (b.onclick = () => setPower(b.dataset.power)));
+  root.querySelectorAll("[data-steer]").forEach((b) => (b.onclick = () => setSteerMode(b.dataset.steer)));
+  root.querySelectorAll("[data-trick]").forEach((b) => (b.onclick = () => (b.dataset.trick === "jTurn" ? jTurn() : uTurn(b.dataset.trick === "uLeft" ? "left" : "right"))));
+  root.querySelectorAll("[data-action]").forEach((b) => (b.onclick = () => ACTIONS[b.dataset.action]?.()));
+  root.querySelectorAll("[data-dyn]").forEach((inp) => {
+    inp.value = dynValue;
+    inp.oninput = () => { dynValue = Number(inp.value); setPower("dynamic"); };
+  });
+  theme.mount?.(root, themeRefs);
+  localStorage.setItem("bbTheme", theme.id);
+}
+
+const POWER_NAMES = { 40: "CHILL", 80: "NORMAL", 100: "TURBO", dynamic: "DYNAMIC" };
+const BIND = {
+  speed: (s) => String(s.speed),
+  gear: (s) => s.gear,
+  name: (s) => s.name ?? "not connected",
+  batt: (s) => (s.battery == null ? "–" : `${s.battery}%`),
+  pad: (s) => (s.pad ? "ready" : "none"),
+  steer: (s) => (Math.abs(s.steer) < 0.01 ? "centre" : `${s.steer < 0 ? "left" : "right"} ${Math.round(Math.abs(s.steer) * 100)}%`),
+  steerShort: (s) => (Math.abs(s.steer) < 0.01 ? "0" : `${s.steer < 0 ? "L" : "R"}${Math.round(Math.abs(s.steer) * 100)}`),
+  power: (s) => POWER_NAMES[s.power] ?? s.power,
+  dyn: (s) => String(s.dyn),
+  dynSpeed: (s) => String(s.dynSpeed),
+  pedalDir: () => (pedalDown ? "PEDAL ↓" : "PEDAL ↑"),
+};
+
+function uiState({ plain, source }) {
+  const fwd = !!plain[4], back = !!plain[5];
+  const speed = fwd || back ? plain[9] : 0;
+  return {
+    speed, fwd, back,
+    gear: fwd ? (speed >= 100 ? "T" : "D") : back ? "R" : "N",
+    steer: source === "drive" ? steerIntent : plain[6] ? -1 : plain[7] ? 1 : 0,
+    lights: plain[8] === 0,
+    battery: ui.battery, name: ui.name, connected: !!ui.name, pad: ui.pad,
+    pedal, wheel, power: powerMode, dyn: dynValue, dynSpeed: dynSpeed(dynValue),
+    steerMode: $("steerMode").value, trick: override?.name ?? null,
+  };
+}
+
+function render() {
+  requestAnimationFrame(render);
+  const frame = running ? lastFrame : currentFrame(); // idle: still poll inputs (gamepad readout, tricks expiry)
+  if (document.body.classList.contains("debug") || !theme) return;
+  const s = uiState(frame);
+  const root = $("play");
+  root.classList.toggle("is-connected", s.connected);
+  root.classList.toggle("lights-on", s.lights);
+  root.classList.toggle("pad-on", s.pad);
+  root.dataset.steerMode = s.steerMode;
+  root.dataset.power = s.power;
+  root.querySelectorAll("[data-power]").forEach((b) => b.classList.toggle("on", b.dataset.power === s.power));
+  root.querySelectorAll("[data-steer]").forEach((b) => b.classList.toggle("on", b.dataset.steer === s.steerMode));
+  root.querySelectorAll("[data-trick]").forEach((b) => b.classList.toggle("on", !!s.trick && s.trick.startsWith(TRICK_NAMES[b.dataset.trick])));
+  root.querySelectorAll('[data-action="lights"]').forEach((b) => b.classList.toggle("on", s.lights));
+  root.querySelectorAll('[data-action="pedalDir"]').forEach((b) => b.classList.toggle("on", pedalDown));
+  root.querySelectorAll("[data-bind]").forEach((el) => {
+    const v = BIND[el.dataset.bind]?.(s) ?? "";
+    if (el.textContent !== v) el.textContent = v;
+  });
+  root.querySelectorAll("[data-dyn]").forEach((i) => { if (document.activeElement !== i && Number(i.value) !== s.dyn) i.value = s.dyn; });
+  theme.update(root, s, themeRefs);
+}
+
+$("overlayConnect").onclick = startConnect;
+$("overlayLater").onclick = () => $("overlay").classList.add("dismissed");
+
+dynValue = Number(localStorage.getItem("bbDyn") ?? 50);
+setPower(localStorage.getItem("bbPower") || "80");
+setSteerMode(localStorage.getItem("bbSteer") || "full");
+setDebug(localStorage.getItem("bbDebug") === "1");
+applyTheme(new URLSearchParams(location.search).get("theme") || localStorage.getItem("bbTheme") || "pitlane");
+requestAnimationFrame(render);
+
+log("ready. Close the official app and any other controller first: the car takes one connection.");
+</script>
+</body>
+</html>
