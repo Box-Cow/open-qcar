@@ -20,12 +20,11 @@ const css = `
 .t-pitlane .flat > span { display:inline-block; transform:skewX(12deg); }
 .t-pitlane .flat.on { background:var(--y); color:#000; border-color:var(--y); }
 .t-pitlane .flat.go { background:var(--g); color:#000; border-color:var(--g); }
-.t-pitlane.is-connected .flat.go { display:none; }
 .t-pitlane .stage { display:grid; grid-template-columns:1fr minmax(260px,1.4fr) 1fr; grid-template-areas:"steer hud thr"; align-items:center; padding:0 clamp(12px,3vw,40px); gap:2vw; min-height:0; }
 .t-pitlane .hud { grid-area:hud; text-align:center; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,14px); }
-.t-pitlane .speedrow { display:flex; align-items:flex-end; gap:14px; }
-.t-pitlane .speed { font-family:var(--cond); font-style:italic; font-size:clamp(84px,min(16vw,26vh),210px); line-height:.8; letter-spacing:-.02em; min-width:1.2em; text-align:right; font-variant-numeric:tabular-nums; }
-.t-pitlane .gear { font-family:var(--cond); font-size:clamp(30px,5vh,52px); width:1.5em; height:1.5em; display:grid; place-items:center; border:2px solid var(--dim); color:var(--dim); margin-bottom:.3em; }
+.t-pitlane .speedrow { position:relative; display:flex; justify-content:center; }
+.t-pitlane .speed { font-family:var(--cond); font-style:italic; font-size:clamp(84px,min(16vw,26vh),210px); line-height:.8; letter-spacing:-.02em; text-align:center; font-variant-numeric:tabular-nums; position:relative; left:-.1em; }
+.t-pitlane .gear { font-family:var(--cond); font-size:clamp(30px,5vh,52px); width:1.5em; height:1.5em; display:grid; place-items:center; border:2px solid var(--dim); color:var(--dim); position:absolute; left:100%; bottom:.3em; margin-left:0; }
 .t-pitlane .gear.D { border-color:var(--g); color:var(--g); } .t-pitlane .gear.R { border-color:var(--r); color:var(--r); } .t-pitlane .gear.T { border-color:var(--y); color:var(--y); }
 .t-pitlane .unit { font-family:var(--cond); letter-spacing:.3em; color:var(--dim); font-size:12px; }
 .t-pitlane .bars { width:min(100%,420px); display:grid; gap:8px; font-family:var(--cond); letter-spacing:.12em; font-size:12px; color:var(--dim); }
@@ -40,20 +39,25 @@ const css = `
 .t-pitlane .dyn b { color:var(--fg); font-weight:400; }
 .t-pitlane input[type=range] { -webkit-appearance:none; appearance:none; width:clamp(120px,16vw,220px); height:4px; background:#24272c; outline:none; }
 .t-pitlane input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; background:var(--y); transform:rotate(45deg); cursor:pointer; }
-.t-pitlane .tricks { display:flex; gap:8px; }
+.t-pitlane .tricks { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:350px; }
+.t-pitlane .stick { width:clamp(150px,min(24vw,44vh),260px); aspect-ratio:1; border-radius:50%; background:#111316; border:1px solid var(--line);
+  background-image:linear-gradient(var(--line),var(--line)), linear-gradient(var(--line),var(--line)); background-size:1px 100%, 100% 1px; background-position:center; background-repeat:no-repeat;
+  box-shadow:inset 0 0 0 10px #0c0d0f, inset 0 0 40px rgba(0,0,0,.6); }
+.t-pitlane .stick .stick-knob { width:36%; aspect-ratio:1; border-radius:50%; background:var(--y); box-shadow:0 0 22px rgba(255,213,0,.45); }
+.t-pitlane .stick.dragging .stick-knob { box-shadow:0 0 30px rgba(255,213,0,.8); }
 .t-pitlane .steer { grid-area:steer; display:flex; flex-direction:column; align-items:center; gap:12px; }
 .t-pitlane .btns { display:flex; gap:clamp(10px,1.6vw,20px); }
 .t-pitlane .sq { width:clamp(76px,10vw,120px); height:clamp(70px,10vh,96px); background:#111316; border:1px solid var(--line); transform:skewX(-12deg); font-size:clamp(24px,3vw,36px); }
 .t-pitlane .sq.active { background:var(--y); color:#000; box-shadow:0 0 22px rgba(255,213,0,.4); }
-.t-pitlane[data-steer-mode="slider"] .btns { display:none; }
+.t-pitlane[data-steer-mode="slider"] .btns, .t-pitlane[data-steer-mode="gyro"] .btns { display:none; }
 .t-pitlane .wheelbar { display:none; width:clamp(200px,24vw,320px); height:clamp(70px,10vh,92px); background:#111316; border:1px solid var(--line); position:relative; transform:skewX(-12deg); overflow:hidden; touch-action:none; cursor:grab; }
-.t-pitlane[data-steer-mode="slider"] .wheelbar { display:block; }
+.t-pitlane[data-steer-mode="slider"] .wheelbar, .t-pitlane[data-steer-mode="gyro"] .wheelbar { display:block; }
 .t-pitlane .wheelbar::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #24272c calc(10% - 1px) 10%); }
 .t-pitlane .wheelbar .fill { position:absolute; top:0; bottom:0; }
 .t-pitlane .wheelbar .knob { position:absolute; top:-1px; bottom:-1px; left:50%; width:14px; margin-left:-7px; background:var(--fg); box-shadow:0 0 14px rgba(255,255,255,.5); transition:left .15s ease-out; }
 .t-pitlane .wheelbar.dragging .knob { transition:none; }
 .t-pitlane .lab { font-family:var(--cond); letter-spacing:.24em; color:var(--dim); font-size:12px; text-transform:uppercase; }
-.t-pitlane .seg { display:flex; font-size:13px; } .t-pitlane .seg .flat { margin-left:-1px; }
+.t-pitlane .seg { display:flex; flex-wrap:wrap; justify-content:center; font-size:13px; } .t-pitlane .seg .flat { margin-left:-1px; }
 .t-pitlane .thr { grid-area:thr; display:flex; flex-direction:column; align-items:center; gap:10px; }
 .t-pitlane .throttle { width:clamp(84px,8vw,110px); height:clamp(200px,48vh,360px); background:#111316; border:1px solid var(--line); position:relative; transform:skewX(-6deg); touch-action:none; cursor:grab; }
 .t-pitlane .throttle::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(180deg, transparent 0 calc(5% - 1px), #24272c calc(5% - 1px) 5%); }
@@ -79,17 +83,24 @@ const html = `
   <span class="tag hide-s">BATT <b data-bind="batt"></b></span>
   <span class="tag hide-s">PAD <b data-bind="pad"></b></span>
   <span class="sp"></span>
-  <button class="flat go" data-action="connect"><span>Connect</span></button>
+  <button class="flat go when-off when-new" data-action="connect"><span>Connect</span></button>
+  <button class="flat go when-off when-known" data-action="reconnect"><span>Reconnect</span></button>
+  <button class="flat when-off when-known" data-action="connect"><span>Pair new</span></button>
+  <button class="flat when-on" data-action="disconnect"><span>Disconnect</span></button>
   <button class="flat" data-action="lights"><span>Lights</span></button>
-  <button class="flat" data-action="theme"><span>Theme</span></button>
-  <button class="flat" data-action="debug"><span>Debug</span></button>
+  <button class="flat" data-action="disco"><span>Disco</span></button>
+  <button class="flat" data-action="layout"><span>Stick</span></button>
+  <button class="flat" data-action="settings" aria-label="Settings"><span>⚙</span></button>
+  <button class="flat hide-s" data-action="theme"><span>Theme</span></button>
+  <button class="flat hide-s" data-action="debug"><span>Debug</span></button>
 </div>
 <div class="stage">
   <div class="steer">
     <div class="lab">Steer · <span data-bind="steer"></span></div>
-    <div class="btns"><button class="sq" data-dir="left" aria-label="Steer left">◀</button><button class="sq" data-dir="right" aria-label="Steer right">▶</button></div>
-    <div class="wheelbar" data-wheel><div class="fill" data-ref="wfill"></div><div class="knob" data-ref="wknob"></div></div>
-    <div class="seg"><button class="flat" data-steer="full"><span>Lock</span></button><button class="flat" data-steer="ramp"><span>Incr</span></button><button class="flat" data-steer="slider"><span>Slider</span></button></div>
+    <div class="btns hide-stick"><button class="sq" data-dir="left" aria-label="Steer left">◀</button><button class="sq" data-dir="right" aria-label="Steer right">▶</button></div>
+    <div class="wheelbar hide-stick" data-wheel><div class="fill" data-ref="wfill"></div><div class="knob" data-ref="wknob"></div></div>
+    <div class="seg"><button class="flat" data-steer="full"><span>Lock</span></button><button class="flat" data-steer="ramp"><span>Incr</span></button><button class="flat" data-steer="slider"><span>Slider</span></button><button class="flat" data-steer="gyro"><span>Tilt</span></button></div>
+    <button class="flat show-gyro" data-action="gyroCentre"><span>Centre tilt</span></button>
   </div>
   <div class="hud">
     <div class="speedrow"><div class="speed" data-bind="speed"></div><div class="gear" data-ref="gear" data-bind="gear"></div></div>
@@ -99,18 +110,21 @@ const html = `
       <div class="bar">STEER<div class="t mid"><i data-ref="bsteer"></i></div><b data-bind="steerShort"></b></div>
       <div class="bar">BATTERY<div class="t"><i data-ref="bbatt" style="left:0;background:var(--fg)"></i></div><b data-bind="batt"></b></div>
     </div>
-    <div class="modes"><button class="flat" data-power="40"><span>Chill</span></button><button class="flat" data-power="80"><span>Normal</span></button><button class="flat" data-power="100"><span>Turbo</span></button><button class="flat" data-power="dynamic"><span>Dynamic</span></button></div>
+    <div class="modes"><button class="flat" data-power="chill"><span>Chill</span></button><button class="flat" data-power="normal"><span>Normal</span></button><button class="flat" data-power="turbo"><span>Turbo</span></button><button class="flat" data-power="dynamic"><span>Dynamic</span></button></div>
     <label class="dyn">PWR <input type="range" min="0" max="100" data-dyn> <b data-bind="dyn"></b> → <b data-bind="dynSpeed"></b></label>
-    <div class="tricks"><button class="flat" data-trick="uLeft"><span>↶ U-turn</span></button><button class="flat" data-trick="jTurn"><span>J-turn</span></button><button class="flat" data-trick="uRight"><span>U-turn ↷</span></button></div>
+    <div class="tricks"><button class="flat" data-trick="uLeft"><span>↶ U-turn</span></button><button class="flat" data-trick="jTurn"><span>J-turn</span></button><button class="flat" data-trick="uRight"><span>U-turn ↷</span></button>
+      <button class="flat" data-trick="donut"><span>Donut</span></button><button class="flat" data-trick="fig8"><span>Fig 8</span></button><button class="flat" data-trick="slalom"><span>Slalom</span></button><button class="flat" data-trick="launch"><span>Launch</span></button></div>
   </div>
   <div class="thr">
-    <div class="lab">GO</div>
-    <div class="throttle" data-pedal><div class="fill" data-ref="tfill"></div><div class="mid"></div><div class="knob" data-ref="tknob"></div></div>
-    <div class="lab">REV</div>
+    <div class="lab hide-stick">GO</div>
+    <div class="stick show-stick" data-stick aria-label="One-finger stick: up to go, down to reverse, sideways to steer"><div class="stick-knob"></div></div>
+    <div class="lab show-stick">STICK · GO / STEER</div>
+    <div class="throttle hide-stick" data-pedal><div class="fill" data-ref="tfill"></div><div class="mid"></div><div class="knob" data-ref="tknob"></div></div>
+    <div class="lab hide-stick">REV</div>
   </div>
 </div>
 <div class="bottom"><button class="stop" data-action="stop"><span>STOP</span></button>
-  <span class="keys"><kbd>WASD</kbd> drive · <kbd>⇧</kbd> turbo · <kbd>L</kbd> lights · <kbd>U</kbd><kbd>I</kbd><kbd>J</kbd> tricks · <kbd>−</kbd><kbd>=</kbd> power · <kbd>T</kbd> steer mode · <kbd>Space</kbd> stop · 🎮 RT/LT · stick · A/X/Y/B · LB/RB</span></div>
+  <span class="keys"><kbd>WASD</kbd> drive · <kbd>⇧</kbd> turbo · <kbd>L</kbd> lights · <kbd>X</kbd> disco · <kbd>U</kbd><kbd>I</kbd><kbd>J</kbd><kbd>O</kbd><kbd>K</kbd><kbd>N</kbd><kbd>P</kbd> tricks · <kbd>−</kbd><kbd>=</kbd> power · <kbd>T</kbd> steer mode · <kbd>Space</kbd> stop · 🎮 RT/LT · stick · A/X/Y/B · LB/RB</span></div>
 `;
 
 function update(root, s, ref) {

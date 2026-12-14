@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body style="margin:0;background:#4a4a4a;font:600 15px system-ui;color:#fff;padding:16px">
+<div id="t" style="font-size:22px;margin-bottom:10px"></div>
+<div style="display:flex;gap:20px;align-items:flex-start">
+<div>Desktop 1280×760<br><iframe width="1280" height="760" style="border:0"></iframe></div>
+<div>Phone landscape 844×390<br><iframe width="844" height="390" style="border:0"></iframe></div>
+<div>Phone portrait 390×844<br><iframe width="390" height="844" style="border:0"></iframe></div>
+</div>
+<script>
+const th=new URLSearchParams(location.search).get("theme");document.getElementById("t").textContent=th+" (live app, not connected)";
+document.querySelectorAll("iframe").forEach(f=>{f.src="../index.html?theme="+th;f.onload=()=>f.contentDocument.getElementById("overlay").classList.add("dismissed");});
+</script></body></html>
