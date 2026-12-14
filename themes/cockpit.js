@@ -97,7 +97,8 @@ const html = `
   <button class="toggle" data-action="lights"><span class="sw"></span>LIGHT</button>
   <button class="toggle" data-action="disco"><span class="sw"></span>DISCO</button>
   <button class="toggle" data-action="layout"><span class="sw"></span>STICK</button>
-  <button class="toggle" data-action="pedalDir" title="Pedal direction: up = slide up for more power, down = slide down"><span class="sw"></span><span data-bind="pedalDir"></span></button>
+  <button class="toggle hide-s" data-action="pedalDir" title="Pedal direction: up = slide up for more power, down = slide down"><span class="sw"></span><span data-bind="pedalDir"></span></button>
+  <button class="toggle" data-action="fullscreen" title="Fullscreen (F)"><span class="sw"></span>FULL</button>
   <button class="toggle" data-action="settings"><span class="sw"></span>SETUP</button>
   <button class="toggle hide-s" data-action="theme"><span class="sw"></span>THEME</button>
   <button class="toggle hide-s" data-action="debug"><span class="sw"></span>DIAG</button>
@@ -160,7 +161,7 @@ const html = `
   </div>
   <div class="thr"><div class="stick show-stick" data-stick aria-label="One-finger stick: up to go, down to reverse, sideways to steer"><div class="stick-knob"></div></div><div class="pedal brk hide-stick" data-throttle="back" data-ref="brk" aria-label="Reverse: slide for more"><span>REV <b data-ref="brkPct"></b></span></div><div class="pedal gas hide-stick" data-throttle="fwd" data-ref="gas" aria-label="Accelerate: slide for more"><span>GAS <b data-ref="gasPct"></b></span></div></div>
 </div>
-<div class="bottom"><button class="estop" data-action="stop">STOP</button><span class="keys"><kbd>W A S D</kbd> drive · <kbd>⇧</kbd> turbo · <kbd>L</kbd> lamps · <kbd>X</kbd> disco · <kbd>U</kbd><kbd>I</kbd><kbd>J</kbd><kbd>O</kbd><kbd>K</kbd><kbd>N</kbd><kbd>P</kbd> tricks · <kbd>−</kbd><kbd>=</kbd> power · <kbd>T</kbd> steer mode · 🎮 RT/LT + stick</span></div>
+<div class="bottom"><button class="estop" data-action="stop">STOP</button><span class="keys"><kbd>W A S D</kbd> drive · <kbd>⇧</kbd> turbo · <kbd>L</kbd> lamps · <kbd>X</kbd> disco · <kbd>F</kbd> fullscreen · <kbd>U</kbd><kbd>I</kbd><kbd>J</kbd><kbd>O</kbd><kbd>K</kbd><kbd>N</kbd><kbd>P</kbd> tricks · <kbd>−</kbd><kbd>=</kbd> power · <kbd>T</kbd> steer mode · 🎮 RT/LT + stick</span></div>
 `;
 
 function mount(root, ref) {
