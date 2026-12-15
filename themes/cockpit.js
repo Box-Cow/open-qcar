@@ -128,8 +128,8 @@ const css = `
 #play.tight-4 .btns { display:none; }
 #play.tight-4 .tricks-toggle { display:block; font:700 11px "Avenir Next",sans-serif; letter-spacing:.16em; color:#d9d3c8; text-transform:uppercase; padding:6px 10px; border-radius:8px; border:1px solid #000; background:linear-gradient(180deg,#3a3a3d,#1e1e20); box-shadow:inset 0 1px 0 #5a5a5e, 0 4px 0 #000; }
 #play.tight-4 .btns.open { display:flex; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; flex-direction:column; flex-wrap:nowrap; align-items:stretch; justify-content:safe center; gap:6px; width:max-content; max-width:min(80vw,320px); max-height:80%; overflow:auto; margin:0; background:rgba(14,10,8,.96); border:1px solid #3a332a; padding:10px; } /* safe center: a list taller than the panel must stay scrollable from the top, not be centred into unreachable overflow */
-/* last resort: index.html adds wheel-off when tight-4 still doesn't fit; the wheel graphic is
-   decorative (the paddles still steer), so the wheelwrap goes and the stage shrinks with it */
+/* last resort: index.html adds wheel-off when tight-4 still doesn't fit (never in Slider mode,
+   where the wheel is the steering input); the paddles still steer, so the wheelwrap goes */
 #play.wheel-off .wheelwrap { display:none; }
 `;
 

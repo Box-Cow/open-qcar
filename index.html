@@ -379,7 +379,7 @@ const SETTINGS = [
     range("reconnectTries", "Reconnect attempts", 1, 10, 1, 3),
   ] },
   { title: "Debug", fold: true, items: [
-    action("Open debug view", () => { closeSettings(); scheduleFit(); setDebug(true); }),
+    action("Open debug view", () => { closeSettings(); setDebug(true); }),
   ] },
 ];
 const ITEMS = SETTINGS.flatMap((g) => g.items).filter((it) => it.k);
@@ -977,6 +977,7 @@ function refreshTricks() {
     seen.add(box);
     if ([...box.children].every((el) => el.hasAttribute("data-trick"))) box.style.display = TRICK_KEYS.every((k) => !S[k]) ? "none" : "";
   }
+  if (tricksBtn) tricksBtn.style.display = TRICK_KEYS.every((k) => !S[k]) ? "none" : ""; // no tricks on: no panel to open
 }
 
 // ---------- debug tools ----------
@@ -1038,6 +1039,7 @@ function setPower(mode, quiet = false) {
   localStorage.setItem("bbPower", powerMode);
   localStorage.setItem("bbDyn", dynValue);
   if (changed && !quiet) H.power(POWER_LEVEL[mode]);
+  if (changed) scheduleFit(); // Dynamic shows its slider row, which changes what fits
 }
 function setDynamic(v) {
   const before = dynValue;
@@ -1068,7 +1070,7 @@ function setSteerMode(mode) {
 }
 $("steerMode").addEventListener("change", () => setSteerMode($("steerMode").value));
 
-const setDebug = (on) => { $("debugToggle").checked = on; document.body.classList.toggle("debug", on); localStorage.setItem("bbDebug", on ? "1" : ""); };
+const setDebug = (on) => { $("debugToggle").checked = on; document.body.classList.toggle("debug", on); localStorage.setItem("bbDebug", on ? "1" : ""); if (!on) scheduleFit(); }; // refit skips while debug is on, so re-check on the way out
 $("debugToggle").onchange = () => setDebug($("debugToggle").checked);
 
 // ---------- play view: theme-agnostic bindings ----------
@@ -1223,8 +1225,10 @@ function refit() {
     root.classList.add(lvl);
     if (controlsFit(root)) return;
   }
-  // even tight-4 is not enough: hide the decorative wheel graphic as a last resort - the theme
-  // collapses .wheelwrap and the paddles still steer. Keep it only if it actually helps.
+  // even tight-4 is not enough: hide the wheel as a last resort - the theme collapses .wheelwrap
+  // and the paddles still steer. Not in Slider mode, where the wheel is the steering input.
+  // Keep it only if it actually helps.
+  if (S.steerMode === "slider") return;
   root.classList.add("wheel-off");
   if (!controlsFit(root)) root.classList.remove("wheel-off");
 }
@@ -1247,6 +1251,7 @@ function setupTricksPopup() {
     if (open) tricksBox.scrollTop = 0; // a re-opened panel starts at the first trick
   };
   tricksBox.before(tricksBtn);
+  refreshTricks();
   // the popup reuses the theme's own [data-trick] buttons: the tap runs the trick, then closes the popup
   tricksBox.addEventListener("click", (e) => { if (e.target.closest("[data-trick]")) closeTricksPopup(); });
 }
