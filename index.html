@@ -52,6 +52,17 @@
   .overlay .go { display:block; margin:0 auto 10px; background:var(--acc); color:#111; border:0; font-weight:800; padding:14px 30px; border-radius:99px; font-size:16px; }
   .overlay .go.alt { background:#262d36; color:var(--fg); border:1px solid var(--line); font-weight:600; padding:10px 22px; font-size:14px; }
   .overlay .later { display:block; margin:14px auto 0; background:none; border:0; color:var(--dim); text-decoration:underline; }
+  .overlay [hidden] { display:none; } /* .go sets display:block, which would otherwise beat the hidden attribute */
+  /* short screens: compact card that scrolls inside the viewport, so both buttons stay reachable */
+  @media (max-height:420px) {
+    .overlay { align-items:flex-start; padding:8px 10px; overflow:auto; }
+    .overlay .card { padding:14px 18px; max-width:340px; margin:auto; }
+    .overlay .card h2 { font-size:17px; margin-bottom:4px; }
+    .overlay .card p { font-size:12px; margin-bottom:12px; }
+    .overlay .go { padding:10px 22px; font-size:14px; margin-bottom:8px; }
+    .overlay .go.alt { padding:8px 16px; font-size:13px; }
+    .overlay .later { margin-top:8px; font-size:12px; }
+  }
 
   /* state-driven visibility, used by every theme */
   #play.is-connected .when-off, #play:not(.is-connected) .when-on,
@@ -70,14 +81,21 @@
   /* ---------- settings sheet ---------- */
   .sheet { position:fixed; inset:0; z-index:20; background:rgba(8,10,13,.75); backdrop-filter:blur(6px); display:flex; justify-content:center; align-items:flex-start; padding:max(10px,3vh) 10px; overflow:auto; }
   .sheet[hidden] { display:none; }
-  .sheet-card { width:min(940px,100%); background:var(--panel); border:1px solid var(--line); border-radius:16px; color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
-  .sheet-head { position:sticky; top:0; z-index:1; display:flex; gap:10px; align-items:center; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); border-radius:16px 16px 0 0; }
+  /* the card caps at the viewport, so on a short screen the header stays and the body scrolls */
+  .sheet-card { width:min(940px,100%); max-height:100%; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--line); border-radius:16px; color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
+  .sheet-head { flex:none; display:flex; gap:10px; align-items:center; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); border-radius:16px 16px 0 0; }
   .sheet-head h2 { margin:0; font-size:18px; flex:1; }
   .sheet-head .done { background:var(--acc); color:#111; border-color:var(--acc); font-weight:700; }
-  .sheet-body { padding:4px 18px 18px; columns:2 380px; column-gap:26px; }
+  .sheet-body { padding:4px 18px 18px; columns:2 380px; column-gap:26px; overflow-y:auto; }
   .set-group { break-inside:avoid; background:none; border:0; border-top:1px solid var(--line); border-radius:0; padding:12px 0 6px; margin-top:8px; }
   .set-group h3 { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--acc); }
-  .set-group h3 button { background:none; border:0; padding:0 4px; color:var(--dim); font-size:11px; text-transform:none; letter-spacing:0; text-decoration:underline; }
+  .set-group h3 button, .set-group summary button { background:none; border:0; padding:0 4px; color:var(--dim); font-size:11px; text-transform:none; letter-spacing:0; text-decoration:underline; }
+  /* folded groups are <details>; the summary is styled like the h3 above */
+  .set-group summary { display:flex; align-items:baseline; gap:8px; cursor:pointer; margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--acc); list-style:none; }
+  .set-group summary::-webkit-details-marker { display:none; }
+  .set-group summary::before { content:"▸"; color:var(--dim); }
+  .set-group.fold[open] summary::before { content:"▾"; }
+  .set-group summary button { margin-left:auto; }
   .set-row { display:grid; grid-template-columns:minmax(120px,1fr) minmax(110px,1.25fr) 62px; gap:10px; align-items:center; padding:6px 0; }
   .set-row.set-bool, .set-row.set-choice { grid-template-columns:1fr auto; }
   .set-row.set-button { grid-template-columns:auto 1fr; }
@@ -94,6 +112,16 @@
   .set-row input.switch:checked { background:var(--acc); border-color:var(--acc); }
   .set-row input.switch:checked::after { left:20px; background:#111; }
   @media (max-width:520px) { .set-row { grid-template-columns:1fr 62px; } .set-row input[type=range] { grid-column:1 / -1; grid-row:2; } }
+  /* short screens (phones in landscape): compact head and rows so the body gets the height */
+  @media (max-height:420px) {
+    .sheet { padding:4px; }
+    .sheet-head { padding:6px 12px; }
+    .sheet-head h2 { font-size:15px; }
+    .sheet-head button { padding:5px 10px; }
+    .sheet-body { padding-top:0; }
+    .set-group { margin-top:6px; padding-top:6px; }
+    .set-row { padding:3px 0; }
+  }
 </style>
 <style id="themeCss"></style>
 </head>
@@ -155,7 +183,7 @@
         <button data-trick="donut">Donut (O)</button><button data-trick="fig8">Figure 8 (K)</button><button data-trick="slalom">Slalom (N)</button><button data-trick="launch">Launch (P)</button>
         <button id="discoBtn">🪩 Disco (X)</button>
       </div>
-      <p class="hint">Speeds, timings and directions are in Settings. Pad: X U-turn left, Y J-turn, Back figure 8, L3 donut, R3 launch, Start disco.</p>
+      <p class="hint">Speeds, timings, directions and on/off switches are in Settings. Pad: X U-turn left, Y J-turn, Back figure 8, L3 donut, R3 launch, Start disco.</p>
     </section>
   </div>
 
@@ -254,46 +282,43 @@ const bool = (k, label, def, hint = "") => ({ k, type: "bool", label, def, hint 
 const choice = (k, label, options, def, hint = "") => ({ k, type: "choice", label, options, def, hint });
 const action = (label, run, hint = "") => ({ type: "button", label, run, hint });
 const LR = [["left", "Left"], ["right", "Right"]];
+const TRICK_KEYS = ["uLeft", "uRight", "jTurn", "donut", "fig8", "slalom", "launch"]; // trick ids with an on/off switch in Settings
 
 const SETTINGS = [
+  { title: "Controls", items: [
+    choice("steerMode", "Steering mode", [["full", "Lock"], ["ramp", "Incremental"], ["slider", "Slider"], ["gyro", "Tilt"]], "full", "How steering input turns the wheels. T also cycles it."),
+    choice("layout", "Controls layout", [["classic", "Wheel + pedals"], ["stick", "One-finger stick"]], "classic"),
+    choice("theme", "Theme", THEMES.map((t) => [t.id, t.label]), "pitlane"),
+    bool("pedalDown", "Pedals: slide down for more", false, "Off: press a pedal and slide up for more power."),
+  ] },
   { title: "Power", items: [
     range("chillPower", "Chill", 10, 100, 5, 40, "%"),
     range("normalPower", "Normal", 10, 100, 5, 80, "%"),
     range("turboPower", "Turbo", 10, 100, 5, 100, "%", "Also used by Shift."),
-    range("throttleFloor", "Throttle floor", 0, 50, 1, 10, "", "Speed at the lightest touch of a pedal, trigger or stick. The car barely moves below 10."),
-    range("dynStep", "Dynamic step", 1, 20, 1, 5, "", "How much LB / RB or − / = change Dynamic power."),
   ] },
-  { title: "Steering", items: [
-    range("steerFloor", "Partial steer floor", 20, 100, 5, 50, "%", "Lowest duty for analog steering. Below about 50% the wheels barely turn."),
-    range("rampMs", "Incremental ramp", 0, 3000, 50, 700, " ms", "Time from the floor to full lock in Incr mode."),
-    range("pulsePeriod", "Pulse period", 50, 500, 10, 200, " ms", "On/off cycle used for partial steering."),
-    range("padDead", "Controller deadzone", 0, 0.5, 0.05, 0.15, "", "Left-stick travel ignored around centre."),
-    range("stickDead", "Touch stick deadzone", 0, 0.4, 0.02, 0.12, "", "One-finger stick travel ignored around centre."),
-  ] },
-  { title: "Tilt steering", items: [
-    range("gyroRange", "Tilt for full lock", 10, 60, 1, 30, "°", "Turn the phone like a steering wheel."),
-    range("gyroDead", "Tilt deadzone", 0, 15, 1, 3, "°"),
-    bool("gyroInvert", "Invert tilt", false, "Turn on if tilting right steers left."),
-    action("Centre tilt now", () => gyroCentre(), "Or press Centre on the main screen."),
+  { title: "Tricks", items: [
+    bool("uLeft", "U-turn left", true),
+    bool("uRight", "U-turn right", true),
+    bool("jTurn", "J-turn", true),
+    bool("donut", "Donut", true),
+    bool("fig8", "Figure 8", false, "Off by default."),
+    bool("slalom", "Slalom", false, "Off by default."),
+    bool("launch", "Launch", false, "Off by default."),
   ] },
   { title: "Vibration", items: [
     bool("vibrate", "Phone vibration", true, "Android Chrome. iPhones have no web vibration."),
     bool("rumble", "Controller rumble", true),
     range("hapticStrength", "Strength", 0.1, 1, 0.1, 0.6),
-    bool("throttleTicks", "Throttle ticks", true, "A light tick each time the output crosses a step."),
-    range("tickStep", "Tick every", 5, 25, 5, 10, "%"),
-    range("lowBattery", "Low battery warning", 5, 50, 5, 20, "%"),
-    action("Test vibration", () => H.power(3)),
   ] },
-  { title: "Connection", items: [
-    bool("autoReconnect", "Auto-reconnect", true, "Try again when the car drops out."),
-    range("reconnectTries", "Reconnect attempts", 1, 10, 1, 3),
+  { title: "Screen", items: [
+    bool("fsLandscape", "Landscape in fullscreen", true, "Locks the screen sideways while fullscreen, on phones that allow it."),
   ] },
-  { title: "U-turn", items: [
+  // folded away: fine-tuning and one-offs, closed until opened
+  { title: "U-turn", fold: true, items: [
     range("uSpeed", "Speed", 10, 100, 5, 80),
     range("uMs", "Forward + lock", 200, 3000, 50, 900, " ms"),
   ] },
-  { title: "J-turn", items: [
+  { title: "J-turn", fold: true, items: [
     choice("jDir", "Flick", LR, "left"),
     range("jSpeed", "Speed", 10, 100, 5, 100),
     range("jBackMs", "Reverse", 200, 2000, 50, 800, " ms"),
@@ -302,36 +327,59 @@ const SETTINGS = [
     range("jSwingMs", "Forward + opposite lock", 100, 1000, 25, 350, " ms"),
     range("jOutMs", "Drive away", 0, 2000, 50, 600, " ms"),
   ] },
-  { title: "Donut", items: [
+  { title: "Donut", fold: true, items: [
     choice("donutDir", "Direction", LR, "left"),
     range("donutSpeed", "Speed", 10, 100, 5, 100),
     range("donutMs", "Spin time", 500, 8000, 100, 2500, " ms"),
   ] },
-  { title: "Figure 8", items: [
+  { title: "Figure 8", fold: true, items: [
     choice("f8Dir", "First loop", LR, "left"),
     range("f8Speed", "Speed", 10, 100, 5, 70),
     range("f8LoopMs", "Each loop", 600, 5000, 100, 1800, " ms"),
   ] },
-  { title: "Slalom", items: [
+  { title: "Slalom", fold: true, items: [
     range("slSpeed", "Speed", 10, 100, 5, 60),
     range("slSwingMs", "Each swing", 150, 1200, 25, 400, " ms"),
     range("slSwings", "Swings", 2, 16, 1, 6),
   ] },
-  { title: "Launch", items: [
+  { title: "Launch", fold: true, items: [
     range("launchSpeed", "Speed", 10, 100, 5, 100),
     range("launchBackMs", "Reverse jolt", 50, 500, 10, 150, " ms"),
     range("launchMs", "Forward burst", 300, 3000, 50, 1200, " ms"),
   ] },
-  { title: "Disco", items: [
+  { title: "Power fine-tuning", fold: true, items: [
+    range("throttleFloor", "Throttle floor", 0, 50, 1, 10, "", "Speed at the lightest touch of a pedal, trigger or stick. The car barely moves below 10."),
+    range("dynStep", "Dynamic step", 1, 20, 1, 5, "", "How much LB / RB or − / = change Dynamic power."),
+  ] },
+  { title: "Steering fine-tuning", fold: true, items: [
+    range("steerFloor", "Partial steer floor", 20, 100, 5, 50, "%", "Lowest duty for analog steering. Below about 50% the wheels barely turn."),
+    range("rampMs", "Incremental ramp", 0, 3000, 50, 700, " ms", "Time from the floor to full lock in Incr mode."),
+    range("pulsePeriod", "Pulse period", 50, 500, 10, 200, " ms", "On/off cycle used for partial steering."),
+    range("padDead", "Controller deadzone", 0, 0.5, 0.05, 0.15, "", "Left-stick travel ignored around centre."),
+    range("stickDead", "Touch stick deadzone", 0, 0.4, 0.02, 0.12, "", "One-finger stick travel ignored around centre."),
+  ] },
+  { title: "Tilt fine-tuning", fold: true, items: [
+    range("gyroRange", "Tilt for full lock", 10, 60, 1, 30, "°", "Turn the phone like a steering wheel."),
+    range("gyroDead", "Tilt deadzone", 0, 15, 1, 3, "°"),
+    bool("gyroInvert", "Invert tilt", false, "Turn on if tilting right steers left."),
+    action("Centre tilt now", () => gyroCentre(), "Or press Centre on the main screen."),
+  ] },
+  { title: "Vibration details", fold: true, items: [
+    bool("throttleTicks", "Throttle ticks", true, "A light tick each time the output crosses a step."),
+    range("tickStep", "Tick every", 5, 25, 5, 10, "%"),
+    range("lowBattery", "Low battery warning", 5, 50, 5, 20, "%"),
+    action("Test vibration", () => H.power(3)),
+  ] },
+  { title: "Disco", fold: true, items: [
     range("discoRate", "Flash rate", 1, 10, 1, 5, "", "How often the lights change. Random either way."),
     range("discoOn", "Lights on share", 20, 80, 5, 50, "%", "How much of the time the lights are lit."),
   ] },
-  { title: "Layout", items: [
-    choice("theme", "Theme", THEMES.map((t) => [t.id, t.label]), "pitlane"),
-    choice("layout", "Controls", [["classic", "Wheel + pedals"], ["stick", "One-finger stick"]], "classic"),
-    bool("pedalDown", "Pedals: slide down for more", false, "Off: press a pedal and slide up for more power."),
-    bool("fsLandscape", "Landscape in fullscreen", true, "Locks the screen sideways while fullscreen, on phones that allow it."),
-    action("Open debug view", () => { closeSettings(); setDebug(true); }),
+  { title: "Connection", fold: true, items: [
+    bool("autoReconnect", "Auto-reconnect", true, "Try again when the car drops out."),
+    range("reconnectTries", "Reconnect attempts", 1, 10, 1, 3),
+  ] },
+  { title: "Debug", fold: true, items: [
+    action("Open debug view", () => { closeSettings(); scheduleFit(); setDebug(true); }),
   ] },
 ];
 const ITEMS = SETTINGS.flatMap((g) => g.items).filter((it) => it.k);
@@ -356,11 +404,14 @@ const APPLY = {
   chillPower: () => setPower(powerMode, true),
   normalPower: () => setPower(powerMode, true),
   turboPower: () => setPower(powerMode, true),
+  steerMode: (v) => setSteerMode(v), // the choice only sets it; setSteerMode stays the single source of truth
 };
+TRICK_KEYS.forEach((k) => (APPLY[k] = refreshTricks)); // the play screen and debug buttons follow the switches
 function setSetting(k, v) {
   S[k] = v;
   localStorage.setItem("qcarSettings", JSON.stringify(S));
   APPLY[k]?.(v);
+  scheduleFit(); // settings can change what the main screen shows (layout, theme, pedal direction, …)
 }
 
 function settingRow(it) {
@@ -394,16 +445,19 @@ function renderSettings() {
   const body = $("setBody");
   body.innerHTML = "";
   for (const g of SETTINGS) {
-    const sec = document.createElement("section");
-    sec.className = "set-group";
-    sec.innerHTML = `<h3>${g.title}<button>reset</button></h3>`;
-    sec.querySelector("h3 button").onclick = () => { g.items.forEach((it) => it.k && setSetting(it.k, it.def)); renderSettings(); };
-    g.items.forEach((it) => sec.append(settingRow(it)));
+    // fold: true groups render as <details>, closed by default; the rest are plain sections
+    const sec = document.createElement(g.fold ? "details" : "section");
+    sec.className = g.fold ? "set-group fold" : "set-group";
+    const head = document.createElement(g.fold ? "summary" : "h3");
+    head.innerHTML = `${g.title}<button>reset</button>`;
+    // a button inside a summary would also toggle the fold, so cancel its default
+    head.querySelector("button").onclick = (e) => { e.preventDefault(); e.stopPropagation(); g.items.forEach((it) => it.k && setSetting(it.k, it.def)); renderSettings(); };
+    sec.append(head, ...g.items.map(settingRow));
     body.append(sec);
   }
 }
 function openSettings() { stopAll("settings opened", true); renderSettings(); $("settings").hidden = false; }
-function closeSettings() { $("settings").hidden = true; }
+function closeSettings() { $("settings").hidden = true; scheduleFit(); } // refit skips while the sheet is open, so re-check once it closes
 const settingsOpen = () => !$("settings").hidden;
 $("setClose").onclick = closeSettings;
 $("settings").addEventListener("pointerdown", (e) => { if (e.target === $("settings")) closeSettings(); });
@@ -822,7 +876,7 @@ async function toggleFullscreen() {
     log(`fullscreen refused: ${e.message}`);
   }
 }
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); scheduleFit(); });
 $("fullscreenBtn").onclick = toggleFullscreen;
 
 // ---------- tilt steering ----------
@@ -906,10 +960,24 @@ const TRICKS = {
   ]],
 };
 function trick(id) {
+  if (!S[id]) return; // switched off in Settings: buttons, keyboard and pad all pass through here
   const t = TRICKS[id];
   if (t) runSequence(t[0], t[1](), id);
 }
 document.querySelectorAll("main [data-trick]").forEach((b) => (b.onclick = () => trick(b.dataset.trick)));
+
+// hide the trick buttons that are switched off; a box that only held trick buttons hides with them
+function refreshTricks() {
+  const btns = [...document.querySelectorAll("[data-trick]")];
+  btns.forEach((b) => (b.hidden = !S[b.dataset.trick]));
+  const seen = new Set();
+  for (const b of btns) {
+    const box = b.parentElement;
+    if (seen.has(box)) continue;
+    seen.add(box);
+    if ([...box.children].every((el) => el.hasAttribute("data-trick"))) box.style.display = TRICK_KEYS.every((k) => !S[k]) ? "none" : "";
+  }
+}
 
 // ---------- debug tools ----------
 document.querySelectorAll("[data-nudge]").forEach((b) => (b.onclick = () => {
@@ -990,9 +1058,13 @@ function setSteerMode(mode) {
   const prev = lastSteerMode;
   $("steerMode").value = mode;
   lastSteerMode = mode;
+  // one source of truth: Settings, T and the debug select all land here, so S never disagrees
+  S.steerMode = mode;
+  localStorage.setItem("qcarSettings", JSON.stringify(S));
   localStorage.setItem("bbSteer", mode);
   if (mode !== "slider" && S.layout !== "stick") releaseWheel();
   if (mode === "gyro") { if (prev !== "gyro") gyroStart(prev); } else gyroStop();
+  scheduleFit(); // which controls are visible depends on the steering mode (slider/gyro swap in the wheelbar or Centre tilt)
 }
 $("steerMode").addEventListener("change", () => setSteerMode($("steerMode").value));
 
@@ -1001,7 +1073,7 @@ $("debugToggle").onchange = () => setDebug($("debugToggle").checked);
 
 // ---------- play view: theme-agnostic bindings ----------
 let theme = null, themeRefs = {};
-function setConnectedUi(name) { ui.name = name; document.body.classList.toggle("connected", !!name); $("disconnect").disabled = !name; }
+function setConnectedUi(name) { ui.name = name; document.body.classList.toggle("connected", !!name); $("disconnect").disabled = !name; scheduleFit(); } // connecting hides the overlay: the play screen becomes tappable, so re-check the fit
 function releasePedal() { pedal = 0; }
 function releaseWheel() { wheel = 0; stickPos = { x: 0, y: 0 }; }
 
@@ -1014,10 +1086,7 @@ const ACTIONS = {
   disconnect: () => disconnect(),
   settings: () => openSettings(),
   fullscreen: () => toggleFullscreen(),
-  debug: () => setDebug(true),
-  theme: () => setSetting("theme", THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length].id),
   layout: () => setSetting("layout", S.layout === "stick" ? "classic" : "stick"),
-  pedalDir: () => setSetting("pedalDown", !S.pedalDown),
   powerNext: () => setPower(POWER_ORDER[(POWER_ORDER.indexOf(powerMode) + 1) % POWER_ORDER.length]),
   gyroCentre: () => gyroCentre(),
 };
@@ -1075,9 +1144,9 @@ function applyTheme(id) {
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, () => { el.classList.remove("dragging"); pedal = 0; }));
   });
   root.querySelectorAll("[data-power]").forEach((b) => (b.onclick = () => setPower(b.dataset.power)));
-  root.querySelectorAll("[data-steer]").forEach((b) => (b.onclick = () => setSteerMode(b.dataset.steer)));
   root.querySelectorAll("[data-trick]").forEach((b) => (b.onclick = () => trick(b.dataset.trick)));
   root.querySelectorAll("[data-action]").forEach((b) => (b.onclick = () => ACTIONS[b.dataset.action]?.()));
+  refreshTricks(); // the new theme's trick buttons honour the switches right away
   root.querySelectorAll("[data-dyn]").forEach((inp) => {
     inp.value = dynValue;
     inp.oninput = () => {
@@ -1086,7 +1155,112 @@ function applyTheme(id) {
     };
   });
   theme.mount?.(root, themeRefs);
+  setupTricksPopup(); // the theme's own trick buttons are reused by the tight-4 popup
+  scheduleFit(); // a fresh theme starts untested: check it fits this viewport
 }
+
+// ---------- progressive fit: shrink until every visible control is reachable ----------
+// A theme is a grid with a 1fr stage; on short screens its content overflows the stage and ends
+// up under the STOP bar. refit() drops the tight-N levels, then adds them back one at a time
+// until every control is reachable again. Each theme implements the levels in its own css.
+const FIT_LEVELS = ["tight-1", "tight-2", "tight-3", "tight-4"];
+let fitRaf = 0;
+const scheduleFit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(refit); };
+
+// every rendered control inside the theme must sit fully in the viewport and not be covered by
+// something else; hidden elements (offsetParent null) are not ours to reach
+function controlsFit(root) {
+  const vw = innerWidth, vh = innerHeight;
+  // one centre point is too lenient: a button half under STOP still passes it. Sample the centre
+  // plus the four points inset 15% from each corner; each must be in the viewport, inside the clip
+  // box the control lives in (the stage, or the top/bottom bar for controls in those bars), and
+  // hittable: elementFromPoint must return the control itself, a descendant or an ancestor
+  const stage = root.querySelector(".stage")?.getBoundingClientRect();
+  const topBar = root.querySelector(".top")?.getBoundingClientRect();
+  const bottomBar = root.querySelector(".bottom")?.getBoundingClientRect();
+  for (const el of root.querySelectorAll("button, [data-stick], [data-pedal], [data-throttle], [data-wheel], input")) {
+    if (el.offsetParent === null) continue;
+    const r = el.getBoundingClientRect();
+    const clip = topBar && el.closest(".top") ? topBar : bottomBar && el.closest(".bottom") ? bottomBar : stage;
+    // a round control (border-radius 50%+, or a pill) has empty corners: the 15% samples fall
+    // outside the shape onto whatever is behind it (the knob's did - onto the Dynamic label) and
+    // the fit never settles. Round controls sample 30% insets instead, which stay inside
+    const cs = getComputedStyle(el);
+    const rad = parseFloat(cs.borderTopLeftRadius);
+    const round = cs.borderTopLeftRadius.endsWith("%") ? rad >= 50 : rad >= Math.min(r.width, r.height) / 2;
+    const ins = round ? .3 : .15;
+    for (const [fx, fy] of [[.5, .5], [ins, ins], [1 - ins, ins], [ins, 1 - ins], [1 - ins, 1 - ins]]) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (x < 0 || y < 0 || x > vw || y > vh) return false;
+      if (clip && (x < clip.left || y < clip.top || x > clip.right || y > clip.bottom)) return false;
+      const hit = document.elementFromPoint(x, y);
+      if (!(hit === el || el.contains(hit) || hit?.contains(el))) return false;
+    }
+  }
+  // readouts marked data-fit are not tap targets (no elementFromPoint test), but their whole box
+  // must stay visible: inside the viewport AND inside the stage's clip box, because the stage
+  // clips its overflow and a readout can sit in the viewport yet be cut off at the stage edge
+  for (const el of root.querySelectorAll("[data-fit]")) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue; // not rendered
+    if (r.top < 0 || r.left < 0 || r.bottom > vh || r.right > vw) return false;
+    if (stage && (r.top < stage.top || r.left < stage.left || r.bottom > stage.bottom || r.right > stage.right)) return false;
+  }
+  return true;
+}
+
+function refit() {
+  const root = $("play");
+  if (!theme || document.body.classList.contains("debug") || settingsOpen()) return;
+  // while the connect card is up nothing behind it can be tapped; compacting for that would be
+  // wrong (e.g. a desktop before connecting)
+  if (!$("overlay").classList.contains("dismissed") && !document.body.classList.contains("connected")) return;
+  root.classList.remove(...FIT_LEVELS);
+  root.classList.remove("wheel-off");
+  closeTricksPopup();
+  if (controlsFit(root)) return;
+  for (const lvl of FIT_LEVELS) {
+    root.classList.add(lvl);
+    if (controlsFit(root)) return;
+  }
+  // even tight-4 is not enough: hide the decorative wheel graphic as a last resort - the theme
+  // collapses .wheelwrap and the paddles still steer. Keep it only if it actually helps.
+  root.classList.add("wheel-off");
+  if (!controlsFit(root)) root.classList.remove("wheel-off");
+}
+
+// ---------- tight-4 tricks popup ----------
+// at tight-4 the theme css turns its trick container (data-ref="tricks") into a popup over the
+// stage and shows this toggle; tapping a trick, or anywhere outside the popup, closes it
+let tricksBox = null, tricksBtn = null;
+function setupTricksPopup() {
+  const root = $("play");
+  tricksBox = themeRefs.tricks ?? null;
+  if (!tricksBox) return;
+  tricksBtn = document.createElement("button");
+  tricksBtn.className = "tricks-toggle";
+  tricksBtn.textContent = "Tricks";
+  tricksBtn.onclick = () => {
+    const open = !root.classList.contains("tricks-open");
+    root.classList.toggle("tricks-open", open);
+    tricksBox.classList.toggle("open", open);
+    if (open) tricksBox.scrollTop = 0; // a re-opened panel starts at the first trick
+  };
+  tricksBox.before(tricksBtn);
+  // the popup reuses the theme's own [data-trick] buttons: the tap runs the trick, then closes the popup
+  tricksBox.addEventListener("click", (e) => { if (e.target.closest("[data-trick]")) closeTricksPopup(); });
+}
+function closeTricksPopup() {
+  $("play").classList.remove("tricks-open");
+  tricksBox?.classList.remove("open");
+}
+document.addEventListener("pointerdown", (e) => {
+  if (!$("play").classList.contains("tricks-open")) return;
+  if (tricksBox?.contains(e.target) || tricksBtn?.contains(e.target)) return;
+  closeTricksPopup();
+}, true);
+window.addEventListener("resize", scheduleFit);
+window.addEventListener("orientationchange", scheduleFit);
 
 const BIND = {
   speed: (s) => String(s.speed),
@@ -1099,7 +1273,6 @@ const BIND = {
   power: (s) => POWER_NAMES[s.power] ?? s.power,
   dyn: (s) => String(s.dyn),
   dynSpeed: (s) => String(s.dynSpeed),
-  pedalDir: () => (S.pedalDown ? "PEDAL ↓" : "PEDAL ↑"),
 };
 
 function uiState({ plain, source }) {
@@ -1148,10 +1321,8 @@ function render() {
   root.dataset.power = s.power;
   root.dataset.layout = s.layout;
   root.querySelectorAll("[data-power]").forEach((b) => b.classList.toggle("on", b.dataset.power === s.power));
-  root.querySelectorAll("[data-steer]").forEach((b) => b.classList.toggle("on", b.dataset.steer === s.steerMode));
   root.querySelectorAll("[data-trick]").forEach((b) => b.classList.toggle("on", b.dataset.trick === s.trick));
   root.querySelectorAll('[data-action="lights"]').forEach((b) => b.classList.toggle("on", s.lights));
-  root.querySelectorAll('[data-action="pedalDir"]').forEach((b) => b.classList.toggle("on", S.pedalDown));
   root.querySelectorAll('[data-action="fullscreen"]').forEach((b) => b.classList.toggle("on", !!document.fullscreenElement));
   root.querySelectorAll('[data-action="disco"]').forEach((b) => b.classList.toggle("on", disco));
   root.querySelectorAll('[data-action="layout"]').forEach((b) => b.classList.toggle("on", s.layout === "stick"));
@@ -1166,7 +1337,7 @@ function render() {
 
 $("overlayConnect").onclick = () => pairNew();
 $("overlayReconnect").onclick = () => reconnect();
-$("overlayLater").onclick = () => $("overlay").classList.add("dismissed");
+$("overlayLater").onclick = () => { $("overlay").classList.add("dismissed"); scheduleFit(); };
 
 dynValue = clamp(Number(localStorage.getItem("bbDyn") ?? 50) || 0, 0, 100);
 setPower(localStorage.getItem("bbPower") || "normal", true);

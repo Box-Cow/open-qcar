@@ -12,14 +12,16 @@ QCAR is the Bluetooth remote-control battery pack used by the BB Racers / Shell 
 
 ## What you get
 
-- **Two themes**: *Pit Lane* (F1 telemetry) and *Cockpit* (steering wheel, dials and pedals). Switch with the Theme button.
+- **Two themes**: *Pit Lane* (F1 telemetry) and *Cockpit* (steering wheel, dials and pedals). Switch in Settings.
 - **Variable speed**: the car accepts any power level from about 10 to 100, not just the official app's normal and turbo.
   Chill / Normal / Turbo presets, plus a *Dynamic* mode with one 0 to 100 setting.
 - **Steering modes**: *Lock* (full lock), *Incremental* (eases in from 50% to full lock while held), *Slider*
-  (drag for partial steering) and *Tilt* (turn your phone like a steering wheel). Partial steering works by pulsing the
-  steering motor, which only has on and off.
+  (drag for partial steering) and *Tilt* (turn your phone like a steering wheel). Pick the mode in Settings, or press
+  `T` to cycle. Partial steering works by pulsing the steering motor, which only has on and off.
 - **One-finger stick**: the *Stick* layout swaps the wheel and pedals for one joystick: up and down for throttle, sideways to steer.
-- **Tricks**: U-turns, J-turn, donut, figure 8, slalom and launch.
+- **Tricks**: U-turns, J-turn, donut, figure 8, slalom and launch. Each trick has an on/off switch in Settings:
+  U-turns, J-turn and donut are on by default; figure 8, slalom and launch start off. A switched-off trick's buttons
+  and its keyboard or controller shortcuts do nothing.
 - **Disco**: flashes the lights at random, while you drive or on its own.
 - **Vibration** on Android phones and rumble on game controllers: power changes (one, two or three pulses for Chill,
   Normal, Turbo), throttle steps, gear changes, full lock, tricks, lights, connect and drop-outs, STOP and low battery.
@@ -48,12 +50,12 @@ Firefox and Safari don't support Web Bluetooth.
 | | Keyboard | Controller | Screen |
 |---|---|---|---|
 | Drive | `W A S D` / arrows, `Shift` = turbo | RT throttle, LT reverse (analog), D-pad | throttle bar / pedals |
-| Steer | `A D` / arrows, `T` = steering mode | left stick (analog) | buttons, slider or wheel |
+| Steer | `A D` / arrows, `T` = steering mode | left stick (analog) | buttons, slider, wheel or tilt (mode in Settings) |
 | Power | `-` `=` adjust Dynamic | LB / RB | Chill / Normal / Turbo / Dynamic |
 | Lights | `L` | A | Lights |
 | Disco | `X` | Start | Disco |
 | Fullscreen | `F` | | ⛶ / FULL (phones also lock to landscape; turn off in Settings) |
-| Tricks | `U` `I` U-turns, `J` J-turn, `O` donut, `K` figure 8, `N` slalom, `P` launch | X U-turn, Y J-turn, Back figure 8, L3 donut, R3 launch | trick buttons |
+| Tricks | `U` `I` U-turns, `J` J-turn, `O` donut, `K` figure 8, `N` slalom, `P` launch | X U-turn, Y J-turn, Back figure 8, L3 donut, R3 launch | trick buttons (switched-on ones only) |
 | **Stop** | `Space` / `Esc` | B | STOP |
 
 The car also stops when you switch tabs or the page loses Bluetooth.
