@@ -4,7 +4,7 @@ const css = `
   --cond:"DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;
   height:100dvh; color:var(--fg); font:14px/1.3 "Avenir Next",system-ui,sans-serif; user-select:none; -webkit-user-select:none;
   background:var(--bg) repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px);
-  display:grid; grid-template-rows:auto auto 1fr auto; overflow:hidden; }
+  display:grid; grid-template-rows:auto auto 1fr auto; overflow:hidden; position:relative; }
 .t-pitlane button { font:inherit; color:inherit; background:none; border:0; padding:0; border-radius:0; cursor:pointer; touch-action:none; }
 .t-pitlane .rev { display:flex; gap:clamp(3px,.6vw,8px); justify-content:center; padding:10px 0 4px; }
 .t-pitlane .rev i { width:clamp(12px,2.2vw,26px); height:clamp(6px,1vw,10px); border-radius:2px; background:#1a1c20; transition:background .06s; }
@@ -20,11 +20,12 @@ const css = `
 .t-pitlane .flat > span { display:inline-block; transform:skewX(12deg); }
 .t-pitlane .flat.on { background:var(--y); color:#000; border-color:var(--y); }
 .t-pitlane .flat.go { background:var(--g); color:#000; border-color:var(--g); }
-.t-pitlane .stage { display:grid; grid-template-columns:1fr minmax(260px,1.4fr) 1fr; grid-template-areas:"steer hud thr"; align-items:center; padding:0 clamp(12px,3vw,40px); gap:2vw; min-height:0; }
+.t-pitlane .stage { position:relative; display:grid; grid-template-columns:1fr minmax(260px,1.4fr) 1fr; grid-template-areas:"steer hud thr"; align-items:center; padding:0 clamp(12px,3vw,40px); gap:2vw; min-height:0; overflow:hidden; }
 .t-pitlane .hud { grid-area:hud; text-align:center; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,14px); }
-.t-pitlane .speedrow { position:relative; display:flex; justify-content:center; }
-.t-pitlane .speed { font-family:var(--cond); font-style:italic; font-size:clamp(84px,min(16vw,26vh),210px); line-height:.8; letter-spacing:-.02em; text-align:center; font-variant-numeric:tabular-nums; position:relative; left:-.1em; }
-.t-pitlane .gear { font-family:var(--cond); font-size:clamp(30px,5vh,52px); width:1.5em; height:1.5em; display:grid; place-items:center; border:2px solid var(--dim); color:var(--dim); position:absolute; left:100%; bottom:.3em; margin-left:0; }
+/* the speed digits' size lives on .speedrow: .speed inherits it and the gear box is sized in em, so all three scale together */
+.t-pitlane .speedrow { position:relative; display:flex; justify-content:center; font-size:clamp(84px,min(16vw,26vh),210px); }
+.t-pitlane .speed { font-family:var(--cond); font-style:italic; line-height:1; letter-spacing:-.02em; text-align:center; font-variant-numeric:tabular-nums; position:relative; left:-.1em; } /* line-height:1 so the box contains the glyph - .8 let it overflow and hid the clipping from the data-fit check */
+.t-pitlane .gear { font-family:var(--cond); font-size:clamp(15px,.26em,52px); width:1.5em; height:1.5em; display:grid; place-items:center; border:2px solid var(--dim); color:var(--dim); position:absolute; left:100%; bottom:.3em; margin-left:0; }
 .t-pitlane .gear.D { border-color:var(--g); color:var(--g); } .t-pitlane .gear.R { border-color:var(--r); color:var(--r); } .t-pitlane .gear.T { border-color:var(--y); color:var(--y); }
 .t-pitlane .unit { font-family:var(--cond); letter-spacing:.3em; color:var(--dim); font-size:12px; }
 .t-pitlane .bars { width:min(100%,420px); display:grid; gap:8px; font-family:var(--cond); letter-spacing:.12em; font-size:12px; color:var(--dim); }
@@ -40,6 +41,7 @@ const css = `
 .t-pitlane input[type=range] { -webkit-appearance:none; appearance:none; width:clamp(120px,16vw,220px); height:4px; background:#24272c; outline:none; }
 .t-pitlane input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; background:var(--y); transform:rotate(45deg); cursor:pointer; }
 .t-pitlane .tricks { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:350px; }
+.t-pitlane .tricks-toggle, .t-pitlane .powerone { display:none; } /* shown only at the tight levels */
 .t-pitlane .stick { width:clamp(150px,min(24vw,44vh),260px); aspect-ratio:1; border-radius:50%; background:#111316; border:1px solid var(--line);
   background-image:linear-gradient(var(--line),var(--line)), linear-gradient(var(--line),var(--line)); background-size:1px 100%, 100% 1px; background-position:center; background-repeat:no-repeat;
   box-shadow:inset 0 0 0 10px #0c0d0f, inset 0 0 40px rgba(0,0,0,.6); }
@@ -57,7 +59,6 @@ const css = `
 .t-pitlane .wheelbar .knob { position:absolute; top:-1px; bottom:-1px; left:50%; width:14px; margin-left:-7px; background:var(--fg); box-shadow:0 0 14px rgba(255,255,255,.5); transition:left .15s ease-out; }
 .t-pitlane .wheelbar.dragging .knob { transition:none; }
 .t-pitlane .lab { font-family:var(--cond); letter-spacing:.24em; color:var(--dim); font-size:12px; text-transform:uppercase; }
-.t-pitlane .seg { display:flex; flex-wrap:wrap; justify-content:center; font-size:13px; } .t-pitlane .seg .flat { margin-left:-1px; }
 .t-pitlane .thr { grid-area:thr; display:flex; flex-direction:column; align-items:center; gap:10px; }
 .t-pitlane .throttle { width:clamp(84px,8vw,110px); height:clamp(200px,48vh,360px); background:#111316; border:1px solid var(--line); position:relative; transform:skewX(-6deg); touch-action:none; cursor:grab; }
 .t-pitlane .throttle::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(180deg, transparent 0 calc(5% - 1px), #24272c calc(5% - 1px) 5%); }
@@ -71,8 +72,30 @@ const css = `
 .t-pitlane kbd { font:11px ui-monospace,monospace; border:1px solid var(--line); padding:1px 5px; color:var(--fg); }
 @media (pointer:coarse) { .t-pitlane .keys { display:none; } }
 @media (orientation:portrait) { .t-pitlane .stage { grid-template-columns:1fr 1fr; grid-template-areas:"hud hud" "steer thr"; } .t-pitlane .wheelbar { width:min(46vw,220px); } .t-pitlane .sq { width:min(19vw,90px); } .t-pitlane .keys { display:none; } }
-@media (max-height:520px) { .t-pitlane .rev { padding-top:6px; } .t-pitlane .keys, .t-pitlane .bars { display:none; } .t-pitlane .bottom { padding:4px 10px 8px; } }
+@media (max-height:520px) { .t-pitlane .rev { padding-top:6px; } .t-pitlane .keys { display:none; } .t-pitlane .bottom { padding:4px 10px 8px; } }
 @media (max-width:640px) { .t-pitlane .hide-s { display:none; } .t-pitlane .top { gap:6px; } .t-pitlane .flat { padding:5px 8px; } }
+/* tight levels: index.html adds tight-1..tight-4 until every control is reachable */
+#play.tight-1 .keys, #play.tight-1 kbd, #play.tight-1 .bars { display:none; }
+/* sizes follow the available height so stage content fits instead of spilling under STOP */
+#play.tight-2 .speedrow { font-size:clamp(40px,16vh,90px); }
+#play.tight-2 .throttle { height:clamp(110px,38vh,300px); }
+#play.tight-2 .stick { width:clamp(110px,30vh,220px); }
+#play.tight-2 .thr, #play.tight-2 .steer { gap:6px; }
+/* portrait shares the throttle's stage row with the steer column: cap it against the viewport
+   height so GO + throttle + REV fit at tight-1/tight-2 instead of forcing the last level */
+@media (orientation:portrait) {
+  #play.tight-1 .throttle { height:min(clamp(200px,48vh,360px),32vh); }
+  #play.tight-2 .throttle { height:min(clamp(110px,38vh,300px),28vh); }
+}
+/* power modes collapse into ONE button showing the current mode, cycling on tap */
+#play.tight-3 .modes { display:none; }
+#play.tight-3 .powerone { display:inline-block; }
+/* tricks collapse into ONE Tricks button; the list opens as a popup over the stage */
+#play.tight-4 .tricks { display:none; }
+#play.tight-4 .tricks-toggle { display:inline-block; font-family:var(--cond); letter-spacing:.12em; text-transform:uppercase; color:var(--fg); background:#15171a; border:1px solid var(--line); padding:6px 14px; }
+#play.tight-4 .tricks.open { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; justify-content:safe center; gap:6px; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; width:max-content; max-width:min(80vw,320px); max-height:80%; overflow:auto; margin:0; background:rgba(8,9,10,.96); border:1px solid var(--line); padding:10px; } /* safe center: a list taller than the panel must stay scrollable from the top, not be centred into unreachable overflow */
+/* the last level shrinks the throttle further so the GO/REV captions clear the stage clip */
+#play.tight-4 .throttle { height:clamp(72px,22vh,160px); }
 `;
 
 const html = `
@@ -92,19 +115,16 @@ const html = `
   <button class="flat" data-action="layout"><span>Stick</span></button>
   <button class="flat" data-action="fullscreen" aria-label="Fullscreen (F)" title="Fullscreen (F)"><span>⛶</span></button>
   <button class="flat" data-action="settings" aria-label="Settings"><span>⚙</span></button>
-  <button class="flat hide-s" data-action="theme"><span>Theme</span></button>
-  <button class="flat hide-s" data-action="debug"><span>Debug</span></button>
 </div>
 <div class="stage">
   <div class="steer">
     <div class="lab">Steer · <span data-bind="steer"></span></div>
     <div class="btns hide-stick"><button class="sq" data-dir="left" aria-label="Steer left">◀</button><button class="sq" data-dir="right" aria-label="Steer right">▶</button></div>
     <div class="wheelbar hide-stick" data-wheel><div class="fill" data-ref="wfill"></div><div class="knob" data-ref="wknob"></div></div>
-    <div class="seg"><button class="flat" data-steer="full"><span>Lock</span></button><button class="flat" data-steer="ramp"><span>Incr</span></button><button class="flat" data-steer="slider"><span>Slider</span></button><button class="flat" data-steer="gyro"><span>Tilt</span></button></div>
     <button class="flat show-gyro" data-action="gyroCentre"><span>Centre tilt</span></button>
   </div>
   <div class="hud">
-    <div class="speedrow"><div class="speed" data-bind="speed"></div><div class="gear" data-ref="gear" data-bind="gear"></div></div>
+    <div class="speedrow" data-fit><div class="speed" data-bind="speed"></div><div class="gear" data-ref="gear" data-bind="gear"></div></div>
     <div class="unit">POWER OUTPUT % · <span data-bind="power"></span></div>
     <div class="bars">
       <div class="bar">THROTTLE<div class="t"><i data-ref="bthr"></i></div><b data-bind="speed"></b></div>
@@ -112,16 +132,17 @@ const html = `
       <div class="bar">BATTERY<div class="t"><i data-ref="bbatt" style="left:0;background:var(--fg)"></i></div><b data-bind="batt"></b></div>
     </div>
     <div class="modes"><button class="flat" data-power="chill"><span>Chill</span></button><button class="flat" data-power="normal"><span>Normal</span></button><button class="flat" data-power="turbo"><span>Turbo</span></button><button class="flat" data-power="dynamic"><span>Dynamic</span></button></div>
+    <button class="flat powerone" data-action="powerNext" title="Tap to cycle power mode"><span data-bind="power"></span></button>
     <label class="dyn">PWR <input type="range" min="0" max="100" data-dyn> <b data-bind="dyn"></b> → <b data-bind="dynSpeed"></b></label>
-    <div class="tricks"><button class="flat" data-trick="uLeft"><span>↶ U-turn</span></button><button class="flat" data-trick="jTurn"><span>J-turn</span></button><button class="flat" data-trick="uRight"><span>U-turn ↷</span></button>
+    <div class="tricks" data-ref="tricks"><button class="flat" data-trick="uLeft"><span>↶ U-turn</span></button><button class="flat" data-trick="jTurn"><span>J-turn</span></button><button class="flat" data-trick="uRight"><span>U-turn ↷</span></button>
       <button class="flat" data-trick="donut"><span>Donut</span></button><button class="flat" data-trick="fig8"><span>Fig 8</span></button><button class="flat" data-trick="slalom"><span>Slalom</span></button><button class="flat" data-trick="launch"><span>Launch</span></button></div>
   </div>
   <div class="thr">
-    <div class="lab hide-stick">GO</div>
+    <div class="lab hide-stick" data-fit>GO</div>
     <div class="stick show-stick" data-stick aria-label="One-finger stick: up to go, down to reverse, sideways to steer"><div class="stick-knob"></div></div>
     <div class="lab show-stick">STICK · GO / STEER</div>
     <div class="throttle hide-stick" data-pedal><div class="fill" data-ref="tfill"></div><div class="mid"></div><div class="knob" data-ref="tknob"></div></div>
-    <div class="lab hide-stick">REV</div>
+    <div class="lab hide-stick" data-fit>REV</div>
   </div>
 </div>
 <div class="bottom"><button class="stop" data-action="stop"><span>STOP</span></button>

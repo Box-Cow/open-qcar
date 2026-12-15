@@ -22,7 +22,9 @@ const css = `
 .t-cockpit .toggle.on .sw::after { top:13px; }
 .t-cockpit .ignite { font:700 11px "Avenir Next",sans-serif; letter-spacing:.16em; padding:8px 12px; border-radius:8px; background:linear-gradient(180deg,#3d6b3f,#1f3a20); border:1px solid #000; box-shadow:inset 0 1px 0 #6a9c6c, 0 3px 0 #000; color:#dfffe0; }
 .t-cockpit .ignite.alt { background:linear-gradient(180deg,#3a3a3d,#1e1e20); box-shadow:inset 0 1px 0 #5a5a5e, 0 3px 0 #000; color:#d9d3c8; }
-.t-cockpit .stage { position:relative; display:grid; grid-template-columns:1fr minmax(260px,1.3fr) 1fr; grid-template-areas:"steer hud thr"; align-items:center; gap:2vw; padding:0 clamp(12px,3vw,40px); min-height:0; }
+/* the top bar is one row on short screens: a wrapped CONNECT or status text would cost a whole line */
+.t-cockpit .lamp, .t-cockpit .ignite { white-space:nowrap; }
+.t-cockpit .stage { position:relative; display:grid; grid-template-columns:1fr minmax(260px,1.3fr) 1fr; grid-template-areas:"steer hud thr"; align-items:center; gap:2vw; padding:0 clamp(12px,3vw,40px); min-height:0; overflow:hidden; }
 .t-cockpit .steer { grid-area:steer; display:flex; flex-direction:column; align-items:center; gap:10px; }
 .t-cockpit .wheelwrap { width:clamp(150px,min(20vw,36vh),260px); aspect-ratio:1; touch-action:none; cursor:grab; }
 .t-cockpit .wheelwrap.dragging { cursor:grabbing; }
@@ -34,7 +36,6 @@ const css = `
 .t-cockpit .push.on, .t-cockpit .push.active { color:var(--amber); text-shadow:0 0 6px var(--amber); transform:translateY(2px); box-shadow:inset 0 1px 0 #5a5a5e, 0 2px 0 #000; }
 .t-cockpit .paddle { width:clamp(64px,7vw,84px); height:clamp(48px,7vh,60px); font-size:20px; }
 .t-cockpit .cap { font-size:11px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; }
-.t-cockpit .smodes { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; } .t-cockpit .smodes .push { padding:6px 8px; font-size:10px; }
 .t-cockpit .hud { grid-area:hud; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,12px); }
 .t-cockpit .cluster { display:flex; align-items:flex-end; gap:clamp(6px,1.2vw,14px); }
 .t-cockpit .dial { width:clamp(190px,min(26vw,42vh),330px); aspect-ratio:1; filter:drop-shadow(0 12px 20px rgba(0,0,0,.7)); }
@@ -50,7 +51,7 @@ const css = `
 .t-cockpit .marks { position:absolute; inset:0; pointer-events:none; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
 .t-cockpit .marks button { position:absolute; pointer-events:auto; white-space:nowrap; color:var(--dim); text-align:left; padding:3px 0;
   left:calc(var(--k) / 2 + sin(var(--a)) * var(--r)); top:calc(50% - cos(var(--a)) * var(--r));
-  transform-origin:0 50%; transform:translateY(-50%) rotate(calc((var(--a) - 90deg) * .3)); }
+  transform:translateY(-50%); } /* level text: the arc position comes from --a/--r above, the label itself stays horizontal */
 .t-cockpit .marks button::before { content:""; display:inline-block; width:5px; height:5px; margin-right:6px; border-radius:50%; background:#3a332a; vertical-align:middle; }
 .t-cockpit .marks button.on::before { background:var(--amber); box-shadow:0 0 6px var(--amber); } .t-cockpit .marks button.on { color:var(--amber); text-shadow:0 0 6px var(--amber); }
 .t-cockpit .dyn { display:none; align-items:center; gap:10px; font-size:11px; letter-spacing:.14em; color:var(--dim); }
@@ -59,6 +60,7 @@ const css = `
 .t-cockpit input[type=range] { -webkit-appearance:none; appearance:none; width:clamp(110px,14vw,170px); height:10px; border-radius:5px; background:#0b0b0c; box-shadow:inset 0 2px 3px #000; outline:none; }
 .t-cockpit input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:26px; border-radius:4px; background:var(--chrome); box-shadow:0 3px 6px #000; cursor:pointer; }
 .t-cockpit .btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:440px; }
+.t-cockpit .tricks-toggle { display:none; } /* shown only at tight-4 */
 .t-cockpit .stick { width:clamp(150px,min(22vw,40vh),250px); aspect-ratio:1; border-radius:50%; border:6px solid #8d8d8d;
   background:radial-gradient(circle at 50% 50%, #2a211c 0%, #15100d 70%); box-shadow:0 12px 20px rgba(0,0,0,.7), inset 0 4px 12px rgba(0,0,0,.8), 0 0 0 2px #000; }
 .t-cockpit .stick::before { content:""; position:absolute; inset:18%; border-radius:50%; border:1px dashed rgba(255,179,71,.25); }
@@ -79,8 +81,56 @@ const css = `
 .t-cockpit kbd { font:11px ui-monospace,monospace; background:#1e1e20; border:1px solid #000; border-radius:4px; padding:1px 5px; color:var(--fg); box-shadow:0 2px 0 #000; }
 @media (pointer:coarse) { .t-cockpit .keys { display:none; } }
 @media (orientation:portrait) { .t-cockpit .stage { grid-template-columns:1fr 1fr; grid-template-areas:"hud hud" "steer thr"; } .t-cockpit .keys, .t-cockpit .mini { display:none; } .t-cockpit .dial { width:min(64vw,34vh); } .t-cockpit .wheelwrap { width:min(36vw,22vh); } }
-@media (max-height:520px) { .t-cockpit .keys, .t-cockpit .btns, .t-cockpit .mini, .t-cockpit .cap, .t-cockpit .hide-s { display:none; } .t-cockpit .top { padding:4px 12px; flex-wrap:nowrap; } .t-cockpit .toggle .sw { height:24px; } .t-cockpit .toggle.on .sw::after { top:7px; } .t-cockpit .bottom { padding:4px 10px 8px; } .t-cockpit .pedal span { display:none; } .t-cockpit .paddle { height:40px; } }
+/* short screens: hide only cosmetic bits; the tight levels own .btns (tricks) and .mini visibility */
+@media (max-height:520px) { .t-cockpit .keys, .t-cockpit .cap, .t-cockpit .hide-s { display:none; } .t-cockpit .top { padding:4px 12px; flex-wrap:nowrap; } .t-cockpit .toggle .sw { height:24px; } .t-cockpit .toggle.on .sw::after { top:7px; } .t-cockpit .bottom { padding:4px 10px 8px; } .t-cockpit .pedal span { display:none; } .t-cockpit .paddle { height:40px; } }
 @media (max-width:640px) { .t-cockpit .hide-s { display:none; } .t-cockpit .plate { letter-spacing:.12em; } .t-cockpit .top { gap:8px; } }
+/* tight levels: index.html adds tight-1..tight-4 until every control is reachable */
+#play.tight-1 .keys, #play.tight-1 kbd, #play.tight-1 .mini { display:none; }
+/* sizes follow the available height so stage content fits instead of spilling under STOP */
+#play.tight-2 .dial { width:clamp(64px,24vh,190px); }
+#play.tight-2 .wheelwrap { width:clamp(90px,28vh,190px); }
+#play.tight-2 .pedal.gas { height:clamp(100px,32vh,220px); }
+#play.tight-2 .pedal.brk { height:clamp(80px,20vh,130px); }
+#play.tight-2 .stick { width:clamp(90px,26vh,190px); }
+/* the power knob shrinks with the dialset arc, so the rotary row fits a short stage too; the
+   arc is a touch wider so the t2 label boxes below stay clear of each other */
+#play.tight-2 .dialset { --k:clamp(40px,7vh,58px); --r:calc(var(--k) / 2 + 6px); height:calc(var(--k) + 10px); }
+/* the arc labels must not overlap their neighbours at this level: compact type on a slightly
+   wider arc keeps ~13px of vertical spread against a 9px box; the knob still points at each --a */
+#play.tight-2 .marks button { padding:0; line-height:1; font-size:9px; }
+#play.tight-2 .steer, #play.tight-2 .thr { gap:6px; } #play.tight-2 .hud { gap:4px; }
+/* the knob already cycles: at tight-3 only the selected mode label stays */
+#play.tight-3 .marks button:not(.on) { display:none; }
+/* t3/t4: real vh/vmin cuts - the stage row itself has to fit, in both orientations */
+#play.tight-3 .wheelwrap { width:clamp(64px,22vh,150px); }
+#play.tight-3 .dial { width:clamp(52px,18vh,150px); }
+#play.tight-3 .pedal.gas { width:clamp(48px,7vw,72px); height:clamp(72px,24vh,180px); }
+#play.tight-3 .pedal.brk { width:clamp(52px,8vw,80px); height:clamp(56px,14vh,110px); }
+#play.tight-3 .stick { width:clamp(72px,24vh,150px); }
+#play.tight-3 .paddle { width:clamp(52px,7vw,76px); height:clamp(34px,6vh,60px); }
+#play.tight-3 .paddles { gap:8px; }
+#play.tight-3 .smodes .push { padding:3px 7px; font-size:9px; }
+#play.tight-3 .cap { display:none; }
+#play.tight-3 .steer, #play.tight-3 .thr { gap:4px; } #play.tight-3 .hud { gap:3px; }
+/* t3: the top bar must stay one line at phone widths - shrink the chrome so no toggle is clipped */
+#play.tight-3 .plate { display:none; }
+#play.tight-3 .lamp { font-size:9px; letter-spacing:.06em; }
+#play.tight-3 .ignite { padding:5px 8px; font-size:10px; }
+#play.tight-3 .toggle { font-size:8px; }
+#play.tight-4 .wheelwrap { width:clamp(48px,16vh,110px); }
+#play.tight-4 .dial { width:clamp(44px,15vh,120px); }
+#play.tight-4 .pedal.gas { height:clamp(64px,20vh,150px); }
+#play.tight-4 .pedal.brk { height:clamp(48px,12vh,96px); }
+#play.tight-4 .dialset { --k:clamp(34px,6vh,50px); --r:calc(var(--k) / 2 + 2px); height:calc(var(--k) + 10px); }
+#play.tight-4 .paddle { height:32px; }
+#play.tight-4 .smodes .push { padding:2px 6px; font-size:8px; }
+/* tricks collapse into ONE Tricks button; the list opens as a popup over the stage */
+#play.tight-4 .btns { display:none; }
+#play.tight-4 .tricks-toggle { display:block; font:700 11px "Avenir Next",sans-serif; letter-spacing:.16em; color:#d9d3c8; text-transform:uppercase; padding:6px 10px; border-radius:8px; border:1px solid #000; background:linear-gradient(180deg,#3a3a3d,#1e1e20); box-shadow:inset 0 1px 0 #5a5a5e, 0 4px 0 #000; }
+#play.tight-4 .btns.open { display:flex; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; flex-direction:column; flex-wrap:nowrap; align-items:stretch; justify-content:safe center; gap:6px; width:max-content; max-width:min(80vw,320px); max-height:80%; overflow:auto; margin:0; background:rgba(14,10,8,.96); border:1px solid #3a332a; padding:10px; } /* safe center: a list taller than the panel must stay scrollable from the top, not be centred into unreachable overflow */
+/* last resort: index.html adds wheel-off when tight-4 still doesn't fit; the wheel graphic is
+   decorative (the paddles still steer), so the wheelwrap goes and the stage shrinks with it */
+#play.wheel-off .wheelwrap { display:none; }
 `;
 
 const html = `
@@ -97,11 +147,8 @@ const html = `
   <button class="toggle" data-action="lights"><span class="sw"></span>LIGHT</button>
   <button class="toggle" data-action="disco"><span class="sw"></span>DISCO</button>
   <button class="toggle" data-action="layout"><span class="sw"></span>STICK</button>
-  <button class="toggle hide-s" data-action="pedalDir" title="Pedal direction: up = slide up for more power, down = slide down"><span class="sw"></span><span data-bind="pedalDir"></span></button>
   <button class="toggle" data-action="fullscreen" title="Fullscreen (F)"><span class="sw"></span>FULL</button>
   <button class="toggle" data-action="settings"><span class="sw"></span>SETUP</button>
-  <button class="toggle hide-s" data-action="theme"><span class="sw"></span>THEME</button>
-  <button class="toggle hide-s" data-action="debug"><span class="sw"></span>DIAG</button>
 </div>
 <div class="stage">
   <div class="steer">
@@ -119,7 +166,6 @@ const html = `
     </div>
     <div class="paddles hide-stick"><button class="push paddle" data-dir="left" aria-label="Steer left">◀</button><button class="push paddle" data-dir="right" aria-label="Steer right">▶</button></div>
     <div class="cap">Steer · <span data-bind="steer"></span></div>
-    <div class="smodes"><button class="push" data-steer="full">Lock</button><button class="push" data-steer="ramp">Incr</button><button class="push" data-steer="slider">Wheel</button><button class="push" data-steer="gyro">Tilt</button></div>
     <button class="push show-gyro" data-action="gyroCentre">Centre tilt</button>
   </div>
   <div class="hud">
@@ -133,7 +179,7 @@ const html = `
         <line class="bneedle" data-ref="bneedle" x1="50" y1="50" x2="50" y2="24" stroke="#ffb347" stroke-width="3" stroke-linecap="round"/>
         <circle cx="50" cy="50" r="5" fill="#ddd"/><text x="50" y="74" font-size="9" fill="#efe9df" text-anchor="middle" data-bind="batt"></text>
       </svg>
-      <svg class="dial" viewBox="0 0 200 200" aria-label="speedometer">
+      <svg class="dial" data-fit viewBox="0 0 200 200" aria-label="speedometer">
         <defs>
           <linearGradient id="ck-bez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset=".45" stop-color="#8a8a8a"/><stop offset=".55" stop-color="#d0d0d0"/><stop offset="1" stop-color="#5e5e5e"/></linearGradient>
           <radialGradient id="ck-face" cx="50%" cy="40%"><stop offset="0" stop-color="#22201e"/><stop offset="1" stop-color="#0a0908"/></radialGradient>
@@ -156,7 +202,7 @@ const html = `
       </div>
       <label class="dyn"><input type="range" min="0" max="100" data-dyn><b data-bind="dyn"></b>→<b data-bind="dynSpeed"></b></label>
     </div>
-    <div class="btns"><button class="push" data-trick="uLeft">↶ U-turn</button><button class="push" data-trick="jTurn">J-turn</button><button class="push" data-trick="uRight">U-turn ↷</button>
+    <div class="btns" data-ref="tricks"><button class="push" data-trick="uLeft">↶ U-turn</button><button class="push" data-trick="jTurn">J-turn</button><button class="push" data-trick="uRight">U-turn ↷</button>
       <button class="push" data-trick="donut">Donut</button><button class="push" data-trick="fig8">Fig 8</button><button class="push" data-trick="slalom">Slalom</button><button class="push" data-trick="launch">Launch</button></div>
   </div>
   <div class="thr"><div class="stick show-stick" data-stick aria-label="One-finger stick: up to go, down to reverse, sideways to steer"><div class="stick-knob"></div></div><div class="pedal brk hide-stick" data-throttle="back" data-ref="brk" aria-label="Reverse: slide for more"><span>REV <b data-ref="brkPct"></b></span></div><div class="pedal gas hide-stick" data-throttle="fwd" data-ref="gas" aria-label="Accelerate: slide for more"><span>GAS <b data-ref="gasPct"></b></span></div></div>
